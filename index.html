@@ -30,6 +30,10 @@ canvas{display:block;touch-action:none;position:relative;z-index:1}
 #pz{position:fixed;z-index:4;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.55)}
 #pz .pc{background:var(--card);border-radius:18px;padding:20px;text-align:center;min-width:250px}
 #pz h1{margin:0 0 8px;font-size:22px}
+#cal{position:fixed;z-index:5;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.72);touch-action:manipulation}
+#cal .pc{background:var(--card);border-radius:18px;padding:20px;text-align:center;width:290px;max-width:90%}
+#cal h1{margin:0 0 8px;font-size:22px}
+#cal p{margin:8px 0;font-size:14px}
 button,.btn{display:inline-block;margin:6px 4px 0;font-size:16px;padding:11px 22px;border:0;border-radius:12px;background:var(--note);color:#fff}
 .seg{background:var(--lane);color:var(--fg);padding:9px 11px;font-size:14px}
 .seg.on{background:var(--note);color:#fff}
@@ -46,17 +50,22 @@ button,.btn{display:inline-block;margin:6px 4px 0;font-size:16px;padding:11px 22
 <div class="row"><span>Kecepatan note: <b id="sv">1.00×</b></span><input type="range" id="spd" min="0.5" max="3" step="0.25" value="1"></div>
 <div class="row"><span>Vokal <b id="rv">50%</b> · Instrumen <b id="ri">50%</b></span><input type="range" id="rat" min="0" max="100" step="5" value="50"></div>
 <p style="font-size:12px;opacity:.75">Lagu elektronik atau tanpa penyanyi: geser Vokal ke 0%.</p>
-<div class="row"><span>Offset timing: <b id="offv">0 ms</b> (isi sesuai saran di hasil hit error)</span><input type="range" id="off" min="-200" max="200" step="5" value="0"></div>
+<div class="row"><span>Offset timing: <b id="offv">0 ms</b> (isi sesuai saran di hasil hit error)</span><input type="range" id="off" min="-200" max="200" step="5" value="0"><button id="calb" style="font-size:13px;padding:7px 12px;background:var(--lane);color:var(--fg)">Kalibrasi otomatis</button></div>
 <div class="row"><span><b>Pengaturan</b></span>
 <label class="tg"><input type="checkbox" class="oK" checked>Suara ketukan (keycap)</label>
 <div class="kvr"><span>Volume keycap: <b class="kvl">50%</b></span><input type="range" class="oKV" min="0" max="200" step="10" value="50"></div>
 <label class="tg"><input type="checkbox" class="oV" checked>Getar saat menekan long note <small id="vn"></small></label>
+<button id="vt" style="font-size:13px;padding:7px 12px;background:var(--lane);color:var(--fg)">Tes getar</button><small id="vr" style="display:block;margin:6px 0;font-size:12px"></small>
 <label class="tg"><input type="checkbox" class="o3" checked>Mode 3D (perspektif)</label>
 <button id="rcfg" style="font-size:13px;padding:7px 12px;background:var(--lane);color:var(--fg)">Reset pengaturan</button></div>
 <button id="go">Lagu demo</button><label id="pick" class="btn" for="file">Pilih lagu sendiri</label><button id="again" style="display:none">Main lagi</button>
 <input id="file" type="file" accept="audio/*,video/*,.mp3,.wav,.m4a,.ogg,.aac,.flac,.mp4,.m4v,.mov,.webm" style="position:absolute;left:-9999px;opacity:0">
 <p id="st"></p>
 </div></div>
+<div id="cal"><div class="pc"><h1>Kalibrasi offset</h1>
+<p id="calt"></p><p id="calc" style="font-size:18px;font-weight:bold"></p>
+<div id="calr" style="display:none"><p id="calres"></p><button id="cala">Terapkan</button><button id="cal2">Ulangi</button></div>
+<button id="calx">Tutup</button></div></div>
 <button id="pb" aria-label="Jeda"><i></i><i></i></button>
 <div id="pz"><div class="pc"><h1>Jeda</h1>
 <label class="tg"><input type="checkbox" class="oK" checked>Suara ketukan (keycap)</label>
@@ -72,7 +81,7 @@ function rs(){W=innerWidth;H=innerHeight;cv.width=W*D;cv.height=H*D;cv.style.wid
 addEventListener('resize',rs);rs();
 const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const L=4,LEAD=2,BPM=120,B=60/BPM;
-let FALL=1.4,spd=1,rat=0.5,song=null,fingers=4,diff=0,vidOn=false,paused=false,cdn=0,iv=0,nb=null,cmp=null,fx=[],cfgReady=false,lastBuzz=0,off=0,errs=[],rec=[],fbMs;
+let FALL=1.4,spd=1,rat=0.5,song=null,fingers=4,diff=0,vidOn=false,paused=false,cdn=0,iv=0,nb=null,cmp=null,fx=[],cfgReady=false,lastBuzz=0,songDur=60,calB=[],calE=[],calIv=0,calTo=0,calVal=null,calLast=null,calMaster=null,off=0,errs=[],rec=[],fbMs;
 let notes=[],ctx,t0=0,score=0,combo=0,maxc=0,cnt={},fb='',fbT=0,holds={},running=false,endT=0,flash=[0,0,0,0];
 
 $('spd').oninput=e=>{spd=+e.target.value;$('sv').textContent=spd.toFixed(2)+'×';saveCfg()};
@@ -120,7 +129,13 @@ function clickSnd(){
   g2.gain.setValueAtTime(0.5,t);g2.gain.exponentialRampToValueAtTime(0.001,t+0.08);
   o.connect(g2).connect(out);o.start(t);o.stop(t+0.09);
 }
-function buzz(ms){if(opt.v&&navigator.vibrate){try{navigator.vibrate(ms)}catch(e){}}}
+function buzz(ms){if(opt.v&&navigator.vibrate){try{return navigator.vibrate(ms)}catch(e){}}return false}
+function holdBuzz(d){
+  const pat=[];let tot=0;
+  while(tot<d*1000&&pat.length<80){pat.push(60,40);tot+=100}
+  buzz(pat);
+}
+function stopBuzz(){try{navigator.vibrate&&navigator.vibrate(0)}catch(e){}}
 
 function saveCfg(){
   if(!cfgReady)return;
@@ -159,6 +174,87 @@ function loadCfg(){
   cfgReady=true;applyUI();
 }
 $('rcfg').onclick=()=>{spd=1;rat=0.5;diff=0;fingers=4;off=0;opt.k=true;opt.v=true;opt.kv=50;opt.d3=true;applyUI();saveCfg()};
+
+function progress(){
+  if(!running||!ctx)return;
+  const at=Math.max(0,ctx.currentTime-t0-LEAD),p=Math.min(1,at/songDur);
+  g.globalAlpha=0.25;g.fillStyle=css('--fg');g.fillRect(0,0,W,4);
+  g.globalAlpha=1;g.fillStyle=css('--note');g.fillRect(0,0,W*p,4);
+  const f=x=>Math.floor(x/60)+':'+String(Math.floor(x%60)).padStart(2,'0');
+  g.globalAlpha=0.75;g.fillStyle=css('--fg');g.font='12px system-ui';g.textAlign='center';
+  g.fillText(f(at)+' / '+f(songDur),W/2,58);
+  g.globalAlpha=1;
+}
+/* ---------- kalibrasi offset ---------- */
+const CAL_N=14,CAL_GAP=0.75;
+function calBeep(t){
+  const o=ctx.createOscillator(),gn=ctx.createGain();
+  o.type='sine';o.frequency.value=1100;
+  gn.gain.setValueAtTime(0.0001,t);gn.gain.exponentialRampToValueAtTime(0.7,t+0.004);gn.gain.exponentialRampToValueAtTime(0.001,t+0.08);
+  o.connect(gn).connect(calMaster);o.start(t);o.stop(t+0.09);
+}
+function calText(){
+  const passed=calB.filter(b=>ctx&&b<=ctx.currentTime).length;
+  const got=calE.filter(x=>x!==undefined).length;
+  $('calc').textContent=passed<=2?'Pemanasan… dengarkan bunyinya':'Ketukan '+Math.min(got,CAL_N-2)+' / '+(CAL_N-2)+(calLast===null?'':' · terakhir '+(calLast>=0?'+':'')+Math.round(calLast)+' ms');
+}
+async function calStart(){
+  if(running)return;
+  if(!ctx)ctx=new (window.AudioContext||window.webkitAudioContext)();
+  await ctx.resume();
+  clearInterval(calIv);clearTimeout(calTo);
+  if(calMaster){try{calMaster.disconnect()}catch(e){}}
+  calMaster=ctx.createGain();calMaster.connect(ctx.destination);
+  $('ov').style.display='none';$('cal').style.display='flex';
+  $('calt').textContent='Ketuk layar tepat saat kamu mendengar bunyi “tik”. Ikuti iramanya, jangan menunggu.';
+  $('calr').style.display='none';$('calx').textContent='Batal';
+  calB=[];calE=[];calLast=null;calVal=null;
+  const b0=ctx.currentTime+1.5;
+  for(let i=0;i<CAL_N;i++){const t=b0+i*CAL_GAP;calB.push(t);calBeep(t)}
+  calText();
+  calIv=setInterval(calText,100);
+  calTo=setTimeout(calFinish,(1.5+CAL_N*CAL_GAP+0.6)*1000);
+}
+function calFinish(){
+  clearInterval(calIv);
+  const er=calE.filter(x=>x!==undefined);
+  $('calr').style.display='block';$('calx').textContent='Tutup';$('calc').textContent='';
+  if(er.length<6){
+    $('calres').textContent='Ketukan terlalu sedikit ('+er.length+'). Coba lagi di tempat yang tenang.';
+    $('cala').style.display='none';calVal=null;return;
+  }
+  const sr2=er.slice().sort((a,b)=>a-b),med=sr2[sr2.length>>1];
+  const kept=er.filter(x=>Math.abs(x-med)<=120);
+  const mean=kept.reduce((a,b)=>a+b,0)/kept.length;
+  const sd=Math.sqrt(kept.reduce((a,b)=>a+(b-mean)*(b-mean),0)/kept.length);
+  calVal=Math.max(-200,Math.min(200,Math.round(mean/5)*5));
+  $('calres').innerHTML='Rata-rata: <b>'+(mean>=0?'+':'')+Math.round(mean)+' ms</b> · konsistensi ±'+Math.round(sd)+' ms'+(sd>60?'<br>Ketukanmu kurang konsisten, sebaiknya ulangi.':'')+'<br>Offset yang disarankan: <b>'+(calVal>=0?'+':'')+calVal+' ms</b>';
+  $('cala').style.display='inline-block';
+}
+function calClose(){
+  clearInterval(calIv);clearTimeout(calTo);
+  if(calMaster){try{calMaster.disconnect()}catch(e){}}
+  $('cal').style.display='none';$('ov').style.display='flex';
+}
+$('cal').addEventListener('pointerdown',e=>{
+  if(!ctx||!calB.length||$('calr').style.display!=='none'||e.target.tagName==='BUTTON')return;
+  const t=ctx.currentTime;let bi=-1,bd=9;
+  calB.forEach((b,i)=>{const d=Math.abs(t-b);if(d<bd){bd=d;bi=i}});
+  if(bi>=2&&bd<CAL_GAP/2&&calE[bi]===undefined){calE[bi]=(t-calB[bi])*1000;calLast=calE[bi];calText()}
+});
+$('calb').onclick=calStart;
+$('cal2').onclick=calStart;
+$('calx').onclick=calClose;
+$('cala').onclick=()=>{if(calVal!==null){off=calVal/1000;applyUI();saveCfg()}calClose()};
+
+$('vt').onclick=()=>{
+  const r=$('vr');
+  if(!('vibrate' in navigator)){r.textContent='Tidak didukung: browser atau aplikasi ini tidak punya fitur getar web. Coba buka lewat Chrome Android atau versi PWA.';return}
+  let ok=false;try{ok=navigator.vibrate([200,100,200])}catch(e){}
+  let pol='';
+  try{const fp=document.featurePolicy||document.permissionsPolicy;if(fp&&fp.allowsFeature&&!fp.allowsFeature('vibrate'))pol=' Halaman ini dilarang memakai getar (kemungkinan berada di dalam bingkai aplikasi). Buka lewat Chrome langsung atau versi PWA.'}catch(e){}
+  r.textContent=ok?'Perintah getar terkirim. Kalau HP tidak bergetar, cek getar/haptik sistem, mode senyap, dan penghemat baterai.':'Perintah getar ditolak browser.'+pol;
+};
 
 /* ---------- audio demo ---------- */
 function kick(t){const o=ctx.createOscillator(),v=ctx.createGain();o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(45,t+0.12);v.gain.setValueAtTime(0.9,t);v.gain.exponentialRampToValueAtTime(0.001,t+0.25);o.connect(v).connect(ctx.destination);o.start(t);o.stop(t+0.3)}
@@ -386,6 +482,7 @@ async function start(){
   await prepVid();
   try{notes=gen(song?song.an:demoAn())}catch(e){$('st').textContent='Gagal: '+e.message;return}
   t0=ctx.currentTime+0.3;
+  songDur=song?song.buf.duration:64*B+1;
   if(song){const s=ctx.createBufferSource();s.buffer=song.buf;s.connect(ctx.destination);s.start(t0+LEAD)}
   else for(let i=0;i<70;i++){kick(t0+LEAD+i*B);hat(t0+LEAD+i*B+B/2)}
   const last=notes[notes.length-1];endT=last.t+last.d+1.5;
@@ -404,13 +501,13 @@ function hit(l,pid){
   const dt=Math.abs(best.t-now);
   say(dt<0.05?'PERFECT':dt<0.1?'GREAT':'GOOD',(now-best.t)*1000);
   best.done=1;
-  if(best.d>0){best.h=1;holds[pid]=best;buzz(30);lastBuzz=performance.now()}
+  if(best.d>0){best.h=1;holds[pid]=best;holdBuzz(best.d)}
   clickSnd();
   fx.push({l,t:performance.now()});if(fx.length>12)fx.shift();
 }
 function rel(pid){
   const h=holds[pid];if(!h)return;
-  if(T()<h.t+h.d-0.12){h.h=0;h.broke=1;say('MISS')}
+  if(T()<h.t+h.d-0.12){h.h=0;h.broke=1;say('MISS');stopBuzz()}
   delete holds[pid];
 }
 cv.addEventListener('pointerdown',e=>{
@@ -423,8 +520,7 @@ cv.addEventListener('pointercancel',e=>rel(e.pointerId));
 function update(){
   const now=T();
   for(const n of notes)if(!n.done&&now>n.t+0.16){n.done=1;n.miss=1;say('MISS')}
-  for(const k in holds){const h=holds[k];if(now>=h.t+h.d){h.h=0;h.fin=1;score+=100;delete holds[k];buzz(25)}}
-  if(opt.v&&Object.keys(holds).length){const pn=performance.now();if(pn-lastBuzz>140){buzz(12);lastBuzz=pn}}
+  for(const k in holds){const h=holds[k];if(now>=h.t+h.d){h.h=0;h.fin=1;score+=100;delete holds[k];if(!Object.keys(holds).length)buzz(45)}}
   if(now>endT)finish();
 }
 function finish(){
@@ -488,6 +584,7 @@ function bar(){
   g.globalAlpha=0.7;g.fillStyle=css('--fg');g.font='11px system-ui';g.textAlign='left';g.fillText('− cepat',bx,by+24);g.textAlign='right';g.fillText('lambat +',bx+bw,by+24);g.textAlign='center';g.globalAlpha=1;
 }
 function hud(){
+  progress();
   g.globalAlpha=1;g.fillStyle=css('--fg');g.textAlign='center';
   g.font='bold 22px system-ui';g.fillText('Skor '+score,W/2,40);
   if(combo>1){g.font='bold 34px system-ui';g.fillText(combo+' combo',W/2,H*0.35)}
@@ -552,7 +649,7 @@ function prepVid(){
 function stopAll(){
   running=false;paused=false;cdn=0;clearInterval(iv);
   try{ctx&&ctx.close()}catch(e){}
-  ctx=null;nb=null;cmp=null;holds={};
+  ctx=null;nb=null;cmp=null;holds={};stopBuzz();
   const v=$('vid');v.pause();v.style.display='none';
   $('pb').style.display='none';$('pz').style.display='none';
 }
@@ -560,7 +657,7 @@ function pauseGame(){
   if(!running||paused)return;
   paused=true;
   for(const k in holds){const h=holds[k];h.h=0;h.broke=1;delete holds[k]}
-  ctx.suspend();$('vid').pause();
+  stopBuzz();ctx.suspend();$('vid').pause();
   $('pb').style.display='none';$('pz').style.display='flex';
 }
 function resumeGame(){
