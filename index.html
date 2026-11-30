@@ -23,6 +23,7 @@ canvas{display:block;touch-action:none;position:relative;z-index:1}
 .row input{width:100%;margin:6px 0 0}
 .tg{display:block;margin:8px 0;font-size:14px}
 .kvr{margin:2px 0 8px;font-size:13px;text-align:left}
+select{font-size:14px;padding:6px 8px;border-radius:8px;border:0;background:var(--lane);color:var(--fg)}
 .pc input[type=range]{width:100%;margin:4px 0 8px}
 .row .tg input,.pc .tg input{width:auto;margin:0 8px 0 0;transform:scale(1.3)}
 #pb{position:fixed;z-index:3;top:calc(env(safe-area-inset-top,0px) + 10px);right:12px;width:44px;height:44px;padding:0;margin:0;border-radius:22px;display:none;background:rgba(0,0,0,.5);line-height:0}
@@ -53,11 +54,12 @@ button,.btn{display:inline-block;margin:6px 4px 0;font-size:16px;padding:11px 22
 <div class="row"><span>Offset timing: <b id="offv">0 ms</b> (isi sesuai saran di hasil hit error)</span><input type="range" id="off" min="-200" max="200" step="5" value="0"><button id="calb" style="font-size:13px;padding:7px 12px;background:var(--lane);color:var(--fg)">Kalibrasi otomatis</button></div>
 <div class="row"><span><b>Pengaturan</b></span>
 <label class="tg"><input type="checkbox" class="oK" checked>Suara ketukan (keycap)</label>
+<div class="kvr"><span>Versi suara keycap: </span><select class="oS"><option value="new">Baru (sekarang)</option><option value="old">Lama (versi pertama)</option></select></div>
 <div class="kvr"><span>Volume keycap: <b class="kvl">50%</b></span><input type="range" class="oKV" min="0" max="200" step="10" value="50"></div>
 <label class="tg"><input type="checkbox" class="oM">Keycap mengikuti melodi lagu (nada naik-turun)</label>
 <small style="opacity:.7;font-size:11px;display:block;margin-bottom:6px">Hanya untuk lagu yang kamu impor, terpisah dari keycap satu suara.</small>
 <label class="tg"><input type="checkbox" class="oV" checked>Getar saat menekan long note <small id="vn"></small></label>
-<button id="vt" style="font-size:13px;padding:7px 12px;background:var(--lane);color:var(--fg)">Tes getar</button><small id="vr" style="display:block;margin:6px 0;font-size:12px"></small>
+<button id="vt" style="font-size:13px;padding:7px 12px;background:var(--lane);color:var(--fg)">Tes getar</button> <button id="mt" style="font-size:13px;padding:7px 12px;background:var(--lane);color:var(--fg)">Tes nada melodi</button> <button id="kt" style="font-size:13px;padding:7px 12px;background:var(--lane);color:var(--fg)">Bandingkan keycap</button><small id="vr" style="display:block;margin:6px 0;font-size:12px"></small>
 <label class="tg"><input type="checkbox" class="o3" checked>Mode 3D (perspektif)</label>
 <button id="rcfg" style="font-size:13px;padding:7px 12px;background:var(--lane);color:var(--fg)">Reset pengaturan</button></div>
 <button id="go">Lagu demo</button><label id="pick" class="btn" for="file">Pilih lagu sendiri</label><button id="again" style="display:none">Main lagi</button>
@@ -71,6 +73,7 @@ button,.btn{display:inline-block;margin:6px 4px 0;font-size:16px;padding:11px 22
 <button id="pb" aria-label="Jeda"><i></i><i></i></button>
 <div id="pz"><div class="pc"><h1>Jeda</h1>
 <label class="tg"><input type="checkbox" class="oK" checked>Suara ketukan (keycap)</label>
+<div class="kvr"><span>Versi suara keycap: </span><select class="oS"><option value="new">Baru (sekarang)</option><option value="old">Lama (versi pertama)</option></select></div>
 <div class="kvr"><span>Volume keycap: <b class="kvl">50%</b></span><input type="range" class="oKV" min="0" max="200" step="10" value="50"></div>
 <label class="tg"><input type="checkbox" class="oM">Keycap mengikuti melodi lagu (nada naik-turun)</label>
 <small style="opacity:.7;font-size:11px;display:block;margin-bottom:6px">Hanya untuk lagu yang kamu impor, terpisah dari keycap satu suara.</small>
@@ -94,13 +97,14 @@ $('off').oninput=e=>{off=e.target.value/1000;$('offv').textContent=e.target.valu
 document.querySelectorAll('.seg').forEach(b=>b.onclick=()=>{if(b.dataset.f!==undefined)fingers=+b.dataset.f;if(b.dataset.d!==undefined)diff=+b.dataset.d;Array.from(b.parentNode.children).forEach(x=>x.classList.toggle('on',x===b));saveCfg()});
 
 /* ---------- pengaturan, suara ketukan, getar ---------- */
-const opt={k:true,v:true,kv:50,d3:true,mel:false};
+const opt={k:true,v:true,kv:50,d3:true,mel:false,cs:'new'};
 try{const o=JSON.parse(localStorage.getItem('rp_opt')||'{}');if(o.k===false)opt.k=false;if(o.v===false)opt.v=false;if(typeof o.kv==='number'&&o.kv>=0&&o.kv<=200)opt.kv=o.kv}catch(e){}
 function syncOpt(){
   document.querySelectorAll('.oK').forEach(x=>x.checked=opt.k);
   document.querySelectorAll('.oV').forEach(x=>x.checked=opt.v);
   document.querySelectorAll('.o3').forEach(x=>x.checked=opt.d3);
   document.querySelectorAll('.oM').forEach(x=>x.checked=opt.mel);
+  document.querySelectorAll('.oS').forEach(x=>x.value=opt.cs);
   document.querySelectorAll('.oKV').forEach(x=>x.value=opt.kv);
   document.querySelectorAll('.kvl').forEach(x=>x.textContent=opt.kv+'%');
   saveCfg();
@@ -109,11 +113,12 @@ document.querySelectorAll('.oK').forEach(x=>x.onchange=()=>{opt.k=x.checked;sync
 document.querySelectorAll('.oV').forEach(x=>x.onchange=()=>{opt.v=x.checked;syncOpt()});
 document.querySelectorAll('.o3').forEach(x=>x.onchange=()=>{opt.d3=x.checked;syncOpt();applyTheme()});
 document.querySelectorAll('.oM').forEach(x=>x.onchange=()=>{opt.mel=x.checked;syncOpt()});
-document.querySelectorAll('.oKV').forEach(x=>{x.oninput=()=>{opt.kv=+x.value;syncOpt()};x.onchange=()=>{if(running)return;if(!ctx)ctx=new (window.AudioContext||window.webkitAudioContext)();ctx.resume().then(()=>clickSnd())}});
+document.querySelectorAll('.oS').forEach(x=>x.onchange=()=>{opt.cs=x.value;syncOpt()});
+document.querySelectorAll('.oKV').forEach(x=>{x.oninput=()=>{opt.kv=+x.value;syncOpt()};x.onchange=()=>{if(running)return;if(!ctx)ctx=new (window.AudioContext||window.webkitAudioContext)();ctx.resume().then(()=>keySnd(true))}});
 if(!('vibrate' in navigator))$('vn').textContent='(tidak didukung di perangkat atau browser ini)';
 syncOpt();
-function clickSnd(){
-  if(!opt.k||opt.kv<=0||!ctx||ctx.state!=='running')return;
+function clickSnd(force){
+  if((!opt.k&&!force)||opt.kv<=0||!ctx||ctx.state!=='running')return;
   const t=ctx.currentTime,v=opt.kv/100*1.2;
   if(!nb){nb=ctx.createBuffer(1,Math.floor(ctx.sampleRate*0.05),ctx.sampleRate);const d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
   if(!cmp){
@@ -135,15 +140,34 @@ function clickSnd(){
   g2.gain.setValueAtTime(0.5,t);g2.gain.exponentialRampToValueAtTime(0.001,t+0.08);
   o.connect(g2).connect(out);o.start(t);o.stop(t+0.09);
 }
-function melSnd(m){
-  if(!opt.mel||m===undefined||opt.kv<=0||!ctx||ctx.state!=='running')return;
+function clickOld(force){
+  if((!opt.k&&!force)||opt.kv<=0||!ctx||ctx.state!=='running')return;
+  const t=ctx.currentTime,v=opt.kv/50;
+  if(!nb){nb=ctx.createBuffer(1,Math.floor(ctx.sampleRate*0.05),ctx.sampleRate);const d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
+  const out=ctx.createGain();out.gain.value=v;out.connect(ctx.destination);
+  const s=ctx.createBufferSource();s.buffer=nb;
+  const bp=ctx.createBiquadFilter();bp.type='bandpass';bp.frequency.value=3200;bp.Q.value=1.1;
+  const g1=ctx.createGain();g1.gain.setValueAtTime(0.45,t);g1.gain.exponentialRampToValueAtTime(0.001,t+0.035);
+  s.connect(bp).connect(g1).connect(out);s.start(t);
+  const o=ctx.createOscillator(),g2=ctx.createGain();
+  o.frequency.setValueAtTime(260,t);o.frequency.exponentialRampToValueAtTime(120,t+0.05);
+  g2.gain.setValueAtTime(0.3,t);g2.gain.exponentialRampToValueAtTime(0.001,t+0.06);
+  o.connect(g2).connect(out);o.start(t);o.stop(t+0.07);
+}
+function keySnd(force){
+  if(!opt.k&&!force)return;
+  if(opt.cs==='old')clickOld(force);else clickSnd(force);
+}
+function melSnd(m){if(opt.mel)melTone(m)}
+function melTone(m){
+  if(m===undefined||opt.kv<=0||!ctx||ctx.state!=='running')return;
   const t=ctx.currentTime,f=440*Math.pow(2,(m+12-69)/12),v=opt.kv/100*1.2;
   if(!cmp){
     cmp=ctx.createWaveShaper();const c=new Float32Array(1024),k=1.5;
     for(let i=0;i<1024;i++){const x=i/511.5-1;c[i]=Math.tanh(k*x)/Math.tanh(k)}
     cmp.curve=c;cmp.oversample='2x';cmp.connect(ctx.destination);
   }
-  const out=ctx.createGain();out.gain.value=v*0.8;out.connect(cmp);
+  const out=ctx.createGain();out.gain.value=v*1.1;out.connect(cmp);
   const o=ctx.createOscillator(),o2=ctx.createOscillator(),g1=ctx.createGain(),g2=ctx.createGain();
   o.type='triangle';o.frequency.value=f;o2.type='sine';o2.frequency.value=f*2;g2.gain.value=0.35;
   g1.gain.setValueAtTime(0.0001,t);g1.gain.exponentialRampToValueAtTime(0.9,t+0.004);g1.gain.exponentialRampToValueAtTime(0.001,t+0.22);
@@ -160,7 +184,7 @@ function stopBuzz(){try{navigator.vibrate&&navigator.vibrate(0)}catch(e){}}
 
 function saveCfg(){
   if(!cfgReady)return;
-  try{localStorage.setItem('rp_cfg',JSON.stringify({spd,rat,diff,fingers,off,k:opt.k,v:opt.v,kv:opt.kv,d3:opt.d3,mel:opt.mel}))}catch(e){}
+  try{localStorage.setItem('rp_cfg',JSON.stringify({spd,rat,diff,fingers,off,k:opt.k,v:opt.v,kv:opt.kv,d3:opt.d3,mel:opt.mel,cs:opt.cs}))}catch(e){}
 }
 function applyTheme(){
   if(vidOn||opt.d3)document.documentElement.setAttribute('data-theme','dark');
@@ -190,12 +214,13 @@ function loadCfg(){
       if(typeof c.v==='boolean')opt.v=c.v;
       if(typeof c.d3==='boolean')opt.d3=c.d3;
       if(typeof c.mel==='boolean')opt.mel=c.mel;
+      if(c.cs==='old'||c.cs==='new')opt.cs=c.cs;
       if(c.kv>=0&&c.kv<=200)opt.kv=c.kv;
     }
   }catch(e){}
   cfgReady=true;applyUI();
 }
-$('rcfg').onclick=()=>{spd=1;rat=0.5;diff=0;fingers=4;off=0;opt.k=true;opt.v=true;opt.kv=50;opt.d3=true;opt.mel=false;applyUI();saveCfg()};
+$('rcfg').onclick=()=>{spd=1;rat=0.5;diff=0;fingers=4;off=0;opt.k=true;opt.v=true;opt.kv=50;opt.d3=true;opt.mel=false;opt.cs='new';applyUI();saveCfg()};
 
 function progress(){
   if(!running||!ctx)return;
@@ -269,6 +294,21 @@ $('cal2').onclick=calStart;
 $('calx').onclick=calClose;
 $('cala').onclick=()=>{if(calVal!==null){off=calVal/1000;applyUI();saveCfg()}calClose()};
 
+$('kt').onclick=async()=>{
+  if(!ctx)ctx=new (window.AudioContext||window.webkitAudioContext)();
+  await ctx.resume();
+  const r=$('vr');r.textContent='Memutar: LAMA ×3…';
+  [0,350,700].forEach(d=>setTimeout(()=>clickOld(true),d));
+  setTimeout(()=>{r.textContent='Memutar: BARU ×3…'},1300);
+  [1500,1850,2200].forEach(d=>setTimeout(()=>clickSnd(true),d));
+  setTimeout(()=>{r.textContent='Selesai. Pilih versi di "Versi suara keycap". Volume mengikuti slider.'},3000);
+};
+$('mt').onclick=async()=>{
+  if(!ctx)ctx=new (window.AudioContext||window.webkitAudioContext)();
+  await ctx.resume();
+  [60,62,64,65,67,69,71,72].forEach((m,i)=>setTimeout(()=>melTone(m),i*280));
+  $('vr').textContent='Memutar tangga nada naik. Kalau terdengar, suara melodi berfungsi; volumenya mengikuti slider Volume keycap.';
+};
 $('vt').onclick=()=>{
   const r=$('vr');
   if(!('vibrate' in navigator)){r.textContent='Tidak didukung: browser atau aplikasi ini tidak punya fitur getar web. Coba buka lewat Chrome Android atau versi PWA.';return}
@@ -464,7 +504,8 @@ async function analyze(buf,st){
     return true;
   });
   for(const c of keepC)c.mp=melAt(c.t);
-  return{c:keepC,dur:len/sr,bpm:G?tm.bpm:0};
+  const wm=keepC.filter(c=>c.mp!==undefined).length;
+  return{c:keepC,dur:len/sr,bpm:G?tm.bpm:0,mel:Math.round(100*wm/Math.max(1,keepC.length))};
 }
 
 /* ---------- generator chart ---------- */
@@ -577,7 +618,7 @@ function hit(l,pid){
   say(dt<0.05?'PERFECT':dt<0.1?'GREAT':'GOOD',(now-best.t)*1000);
   best.done=1;
   if(best.d>0){best.h=1;holds[pid]=best;holdBuzz(best.d)}
-  clickSnd();
+  keySnd();
   melSnd(best.m);
   fx.push({l,t:performance.now()});if(fx.length>12)fx.shift();
 }
@@ -786,7 +827,7 @@ $('file').onchange=async e=>{
     if(song&&song.vurl)URL.revokeObjectURL(song.vurl);
     const isV=f.type.startsWith('video')||/\.(mp4|m4v|mov|webm)$/i.test(f.name);
     song={buf,an,vurl:isV?URL.createObjectURL(f):null};
-    st.textContent='Siap! '+an.c.length+' kandidat'+(an.bpm?' · BPM ≈ '+Math.round(an.bpm):'')+(song.vurl?' · video aktif':'')+'. ';
+    st.textContent='Siap! '+an.c.length+' kandidat'+(an.bpm?' · BPM ≈ '+Math.round(an.bpm):'')+(song.vurl?' · video aktif':'')+' · melodi terbaca di '+an.mel+'% note. ';
     const mb=document.createElement('button');mb.textContent='Mulai lagu';mb.onclick=start;st.appendChild(mb);
   }catch(err){st.textContent='Gagal: '+(err&&err.message?err.message:'file tidak dikenali')+'. Coba MP3, WAV, atau MP4 (H.264 + AAC).'}
 };
