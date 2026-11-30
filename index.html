@@ -127,18 +127,18 @@ function clickSnd(force){
     cmp.curve=c;cmp.oversample='2x';cmp.connect(ctx.destination);
   }
   const out=ctx.createGain();out.gain.value=v;out.connect(cmp);
-  const s=ctx.createBufferSource();s.buffer=nb;
-  const hp=ctx.createBiquadFilter();hp.type='highpass';hp.frequency.value=1200;
-  const g1=ctx.createGain();g1.gain.setValueAtTime(0.8,t);g1.gain.exponentialRampToValueAtTime(0.001,t+0.045);
-  s.connect(hp).connect(g1).connect(out);s.start(t);
-  const o1=ctx.createOscillator(),g3=ctx.createGain();
-  o1.type='square';o1.frequency.setValueAtTime(1800,t);o1.frequency.exponentialRampToValueAtTime(900,t+0.03);
-  g3.gain.setValueAtTime(0.35,t);g3.gain.exponentialRampToValueAtTime(0.001,t+0.035);
-  o1.connect(g3).connect(out);o1.start(t);o1.stop(t+0.04);
+  const nz=(type,freq,q,gain,dec)=>{
+    const s=ctx.createBufferSource();s.buffer=nb;
+    const f=ctx.createBiquadFilter();f.type=type;f.frequency.value=freq;f.Q.value=q;
+    const gn=ctx.createGain();gn.gain.setValueAtTime(gain,t);gn.gain.exponentialRampToValueAtTime(0.001,t+dec);
+    s.connect(f).connect(gn).connect(out);s.start(t);
+  };
+  nz('bandpass',2200,0.9,1.0,0.03);
+  nz('lowpass',900,0.7,0.9,0.06);
   const o=ctx.createOscillator(),g2=ctx.createGain();
-  o.type='triangle';o.frequency.setValueAtTime(500,t);o.frequency.exponentialRampToValueAtTime(200,t+0.06);
-  g2.gain.setValueAtTime(0.5,t);g2.gain.exponentialRampToValueAtTime(0.001,t+0.08);
-  o.connect(g2).connect(out);o.start(t);o.stop(t+0.09);
+  o.type='sine';o.frequency.setValueAtTime(190,t);o.frequency.exponentialRampToValueAtTime(90,t+0.07);
+  g2.gain.setValueAtTime(0.7,t);g2.gain.exponentialRampToValueAtTime(0.001,t+0.09);
+  o.connect(g2).connect(out);o.start(t);o.stop(t+0.1);
 }
 function clickOld(force){
   if((!opt.k&&!force)||opt.kv<=0||!ctx||ctx.state!=='running')return;
@@ -369,7 +369,7 @@ function tempo(ins,fps){
 }
 async function melody(mono,sr,st){
   const N2=4096,H2=2048,F=Math.floor((mono.length-N2)/H2);
-  if(F<10)return()=>undefined;
+  if(F<10)return{strict:()=>undefined,fill:(t,pc)=>57+Math.round((pc===undefined?0.5:pc)*24)};
   const hann=new Float32Array(N2);for(let i=0;i<N2;i++)hann[i]=0.5-0.5*Math.cos(2*Math.PI*i/(N2-1));
   const re=new Float32Array(N2),im=new Float32Array(N2),mag=new Float32Array(N2/2);
   const lo=Math.floor(180/sr*N2),hi=Math.ceil(1100/sr*N2),kmax=Math.min(N2/2-1,Math.floor(3300/sr*N2)+2);
@@ -412,11 +412,29 @@ async function melody(mono,sr,st){
     for(let k=3;k<=7;k++){const cand=pc+12*k;if(cand<57||cand>81)continue;const dd=Math.abs(cand-prev);if(dd<bd){bd=dd;best=cand}}
     if(best){out[f]=best;prev=best}
   }
-  return t=>{
-    const c=Math.round((t*sr-N2/2)/H2)+1;
+  const idxOf=t=>Math.round((t*sr-N2/2)/H2)+1;
+  const strict=t=>{
+    const c=idxOf(t);
     for(let d=0;d<=4;d++)for(const sg of [d,-d]){const i=c+sg;if(i>=0&&i<F&&out[i]>0)return out[i]}
     return undefined;
   };
+  const keyNotes=[];for(let v=57;v<=81;v++)if(inKey(v))keyNotes.push(v);
+  const nearKey=v=>inKey(v)?v:(inKey(v-1)?v-1:v+1);
+  const fill=(t,pc)=>{
+    const v=strict(t);if(v!==undefined)return v;
+    const c=idxOf(t),W=Math.round(2.5*sr/H2);
+    let p=-1,n=-1;
+    for(let d=1;d<=W&&(p<0||n<0);d++){
+      if(p<0&&c-d>=0&&c-d<F&&out[c-d]>0)p=c-d;
+      if(n<0&&c+d>=0&&c+d<F&&out[c+d]>0)n=c+d;
+    }
+    if(p>=0&&n>=0){const a=out[p],b=out[n];return nearKey(Math.round(a+(b-a)*(c-p)/(n-p)))}
+    if(p>=0)return out[p];
+    if(n>=0)return out[n];
+    const q=pc===undefined?0.5:pc;
+    return keyNotes[Math.round(q*(keyNotes.length-1))];
+  };
+  return{strict,fill};
 }
 async function analyze(buf,st){
   const N=1024,HOP=512,sr=buf.sampleRate,ch=buf.numberOfChannels,len=buf.length;
@@ -503,8 +521,8 @@ async function analyze(buf,st){
     if((c.lv>=2||c.g)&&cntA(c.t,0.45)<2)return false;
     return true;
   });
-  for(const c of keepC)c.mp=melAt(c.t);
-  const wm=keepC.filter(c=>c.mp!==undefined).length;
+  for(const c of keepC)c.mp=melAt.fill(c.t,c.pc);
+  const wm=keepC.filter(c=>melAt.strict(c.t)!==undefined).length;
   return{c:keepC,dur:len/sr,bpm:G?tm.bpm:0,mel:Math.round(100*wm/Math.max(1,keepC.length))};
 }
 
@@ -827,7 +845,7 @@ $('file').onchange=async e=>{
     if(song&&song.vurl)URL.revokeObjectURL(song.vurl);
     const isV=f.type.startsWith('video')||/\.(mp4|m4v|mov|webm)$/i.test(f.name);
     song={buf,an,vurl:isV?URL.createObjectURL(f):null};
-    st.textContent='Siap! '+an.c.length+' kandidat'+(an.bpm?' · BPM ≈ '+Math.round(an.bpm):'')+(song.vurl?' · video aktif':'')+' · melodi terbaca di '+an.mel+'% note. ';
+    st.textContent='Siap! '+an.c.length+' kandidat'+(an.bpm?' · BPM ≈ '+Math.round(an.bpm):'')+(song.vurl?' · video aktif':'')+' · melodi terbaca langsung di '+an.mel+'% note, sisanya diisi mengikuti alur melodi. ';
     const mb=document.createElement('button');mb.textContent='Mulai lagu';mb.onclick=start;st.appendChild(mb);
   }catch(err){st.textContent='Gagal: '+(err&&err.message?err.message:'file tidak dikenali')+'. Coba MP3, WAV, atau MP4 (H.264 + AAC).'}
 };
