@@ -57,8 +57,9 @@ button,.btn{display:inline-block;margin:6px 4px 0;font-size:16px;padding:11px 22
 <div id="ov"><div id="box">
 <h1 id="ttl">Rhythm Proto</h1>
 <p id="res">Ketuk lane saat note menyentuh garis. Untuk note panjang, tahan sampai selesai.</p>
-<div class="row"><span>Tingkat kesulitan: makin tinggi makin banyak note</span><div><button class="seg on" data-d="0">Easy</button><button class="seg" data-d="1">Normal</button><button class="seg" data-d="2">Hard</button><button class="seg" data-d="3">Expert</button><button class="seg" data-d="4">Master</button></div></div>
+<div class="row"><span>Tingkat kesulitan: makin tinggi makin banyak note</span><div><button class="seg on" data-d="0">Easy</button><button class="seg" data-d="1">Normal</button><button class="seg" data-d="2">Hard</button><button class="seg" data-d="3">Expert</button><button class="seg" data-d="4">Master</button><button class="seg" data-d="5" id="imb" style="display:none">Immersive</button></div></div>
 <p id="rt" style="margin:4px 0 10px;font-size:14px"></p>
+<button id="dsb" style="display:none;font-size:13px;padding:7px 12px">Pindai Immersive sekarang</button>
 <button id="chb" style="font-size:13px;padding:7px 12px;background:var(--lane);color:var(--fg)">Kelola chart (kunci, ekspor, impor)</button>
 <div class="row"><span>Mode latihan: kecepatan lagu <b id="prv">1.00×</b> (nada ikut turun, rekor tidak disimpan)</span><input type="range" id="pr" min="0.5" max="1" step="0.05" value="1">
 <span>Mulai dari: <b id="stv">0:00</b></span><input type="range" id="st0" min="0" max="90" step="1" value="0"></div>
@@ -76,6 +77,7 @@ button,.btn{display:inline-block;margin:6px 4px 0;font-size:16px;padding:11px 22
 <label class="tg"><input type="checkbox" class="oV" checked>Getar saat menekan long note <small id="vn"></small></label>
 <button id="vt" style="font-size:13px;padding:7px 12px;background:var(--lane);color:var(--fg)">Tes getar</button> <button id="mt" style="font-size:13px;padding:7px 12px;background:var(--lane);color:var(--fg)">Tes nada melodi</button> <button id="kt" style="font-size:13px;padding:7px 12px;background:var(--lane);color:var(--fg)">Bandingkan keycap</button><small id="vr" style="display:block;margin:6px 0;font-size:12px"></small>
 <label class="tg"><input type="checkbox" class="o3" checked>Mode 3D (perspektif)</label>
+<label class="tg"><input type="checkbox" class="oI">Immersive (difficulty khusus: pemindaian mendalam, lebih lama)</label>
 <button id="rcfg" style="font-size:13px;padding:7px 12px;background:var(--lane);color:var(--fg)">Reset pengaturan</button></div>
 <button id="go">Lagu demo</button><label id="pick" class="btn" for="file">Pilih lagu sendiri</label><button id="libb">Perpustakaan lagu</button><button id="again" style="display:none">Main lagi</button><button id="lkb" style="display:none">Kunci chart ini</button>
 <input id="file" type="file" accept="audio/*,video/*,.mp3,.wav,.m4a,.ogg,.aac,.flac,.mp4,.m4v,.mov,.webm" style="position:absolute;left:-9999px;opacity:0">
@@ -123,7 +125,7 @@ $('off').oninput=e=>{off=e.target.value/1000;$('offv').textContent=e.target.valu
 document.querySelectorAll('.seg').forEach(b=>b.onclick=()=>{if(b.dataset.f!==undefined)fingers=+b.dataset.f;if(b.dataset.d!==undefined)diff=+b.dataset.d;if(b.dataset.p!==undefined)prac=+b.dataset.p;Array.from(b.parentNode.children).forEach(x=>x.classList.toggle('on',x===b));saveCfg()});
 
 /* ---------- pengaturan, suara ketukan, getar ---------- */
-const opt={k:true,v:true,kv:50,d3:true,mel:false,cs:'new'};
+const opt={k:true,v:true,kv:50,d3:true,mel:false,cs:'new',imm:false};
 try{const o=JSON.parse(localStorage.getItem('rp_opt')||'{}');if(o.k===false)opt.k=false;if(o.v===false)opt.v=false;if(typeof o.kv==='number'&&o.kv>=0&&o.kv<=200)opt.kv=o.kv}catch(e){}
 function syncOpt(){
   document.querySelectorAll('.oK').forEach(x=>x.checked=opt.k);
@@ -131,6 +133,8 @@ function syncOpt(){
   document.querySelectorAll('.o3').forEach(x=>x.checked=opt.d3);
   document.querySelectorAll('.oM').forEach(x=>x.checked=opt.mel);
   document.querySelectorAll('.oS').forEach(x=>x.value=opt.cs);
+  document.querySelectorAll('.oI').forEach(x=>x.checked=opt.imm);
+  $('imb').style.display=opt.imm?'inline-block':'none';
   document.querySelectorAll('.oKV').forEach(x=>x.value=opt.kv);
   document.querySelectorAll('.kvl').forEach(x=>x.textContent=opt.kv+'%');
   saveCfg();
@@ -140,6 +144,7 @@ document.querySelectorAll('.oV').forEach(x=>x.onchange=()=>{opt.v=x.checked;sync
 document.querySelectorAll('.o3').forEach(x=>x.onchange=()=>{opt.d3=x.checked;syncOpt();applyTheme()});
 document.querySelectorAll('.oM').forEach(x=>x.onchange=()=>{opt.mel=x.checked;syncOpt()});
 document.querySelectorAll('.oS').forEach(x=>x.onchange=()=>{opt.cs=x.value;syncOpt()});
+document.querySelectorAll('.oI').forEach(x=>x.onchange=()=>{opt.imm=x.checked;if(!opt.imm&&diff===5)diff=4;syncOpt();applyUI()});
 document.querySelectorAll('.oKV').forEach(x=>{x.oninput=()=>{opt.kv=+x.value;syncOpt()};x.onchange=()=>{if(running)return;if(!ctx)ctx=new (window.AudioContext||window.webkitAudioContext)();ctx.resume().then(()=>keySnd(true))}});
 if(!('vibrate' in navigator))$('vn').textContent='(tidak didukung di perangkat atau browser ini)';
 syncOpt();
@@ -211,7 +216,7 @@ function stopBuzz(){try{navigator.vibrate&&navigator.vibrate(0)}catch(e){}}
 function saveCfg(){
   if(!cfgReady)return;
   clearTimeout(rtT);rtT=setTimeout(updRate,150);
-  try{localStorage.setItem('rp_cfg',JSON.stringify({spd,rat,diff,fingers,prac,off,k:opt.k,v:opt.v,kv:opt.kv,d3:opt.d3,mel:opt.mel,cs:opt.cs}))}catch(e){}
+  try{localStorage.setItem('rp_cfg',JSON.stringify({spd,rat,diff,fingers,prac,off,k:opt.k,v:opt.v,kv:opt.kv,d3:opt.d3,mel:opt.mel,cs:opt.cs,imm:opt.imm}))}catch(e){}
 }
 function applyTheme(){
   if(vidOn||opt.d3)document.documentElement.setAttribute('data-theme','dark');
@@ -236,7 +241,7 @@ function loadCfg(){
     if(c){
       if(c.spd>=0.5&&c.spd<=3)spd=c.spd;
       if(c.rat>=0&&c.rat<=1)rat=c.rat;
-      if([0,1,2,3,4].includes(c.diff))diff=c.diff;
+      if([0,1,2,3,4,5].includes(c.diff))diff=c.diff;
       if([0,2,4].includes(c.fingers))fingers=c.fingers;
       if(c.prac>=0.5&&c.prac<=1)prac=Math.round(c.prac*100)/100;
       if(c.off>=-0.2&&c.off<=0.2)off=c.off;
@@ -245,9 +250,11 @@ function loadCfg(){
       if(typeof c.d3==='boolean')opt.d3=c.d3;
       if(typeof c.mel==='boolean')opt.mel=c.mel;
       if(c.cs==='old'||c.cs==='new')opt.cs=c.cs;
+      if(typeof c.imm==='boolean')opt.imm=c.imm;
       if(c.kv>=0&&c.kv<=200)opt.kv=c.kv;
     }
   }catch(e){}
+  if(diff===5&&!opt.imm)diff=4;
   cfgReady=true;applyUI();
 }
 /* ---------- perpustakaan lagu (IndexedDB) ---------- */
@@ -255,8 +262,8 @@ const AV=1;
 function idb(){
   return new Promise((res,rej)=>{
     if(!window.indexedDB)return rej(new Error('penyimpanan browser tidak didukung'));
-    const q=indexedDB.open('rp_lib',1);
-    q.onupgradeneeded=()=>{const d=q.result;d.createObjectStore('meta',{keyPath:'id'});d.createObjectStore('data',{keyPath:'id'})};
+    const q=indexedDB.open('rp_lib',2);
+    q.onupgradeneeded=()=>{const d=q.result;for(const n of ['meta','data','deep'])if(!d.objectStoreNames.contains(n))d.createObjectStore(n,{keyPath:'id'})};
     q.onsuccess=()=>res(q.result);
     q.onerror=()=>rej(q.error||new Error('gagal membuka database'));
   });
@@ -273,13 +280,36 @@ async function libPut(meta,data){
     tx.onabort=()=>{d.close();rej(tx.error||new Error('penyimpanan penuh'))};
   });
 }
+async function libPutDeep(id,dv,deep){
+  const d=await idb();
+  return new Promise((res,rej)=>{
+    const tx=d.transaction('deep','readwrite');
+    tx.objectStore('deep').put({id,dv,deep});
+    tx.oncomplete=()=>{d.close();res()};
+    tx.onerror=()=>{d.close();rej(tx.error)};
+    tx.onabort=()=>{d.close();rej(tx.error||new Error('penyimpanan penuh'))};
+  });
+}
+async function libGetDeep(id){const d=await idb();const r=await idbReq(d.transaction('deep').objectStore('deep').get(id));d.close();return r}
+async function runDeep(){
+  if(!song||song.deep)return;
+  const st=$('st'),t1=performance.now();
+  st.textContent='Memindai mendalam… ';
+  song.deep=await deepScan(song.buf,song.an,st);
+  try{await libPutDeep(song.key,DV,song.deep)}catch(e){}
+  st.textContent='Pemindaian selesai ('+Math.round((performance.now()-t1)/1000)+' dtk). Profil lagu: '+song.deep.prof.label+'. ';
+}
+$('dsb').onclick=async()=>{
+  try{await runDeep()}catch(e){$('st').textContent='Gagal memindai: '+(e&&e.message?e.message:'error')}
+  updRate();
+};
 async function libList(){const d=await idb();const r=await idbReq(d.transaction('meta').objectStore('meta').getAll());d.close();return r.sort((a,b)=>b.lastPlayed-a.lastPlayed)}
 async function libGet(id){const d=await idb();const r=await idbReq(d.transaction('data').objectStore('data').get(id));d.close();return r}
 async function libDel(id){
   const d=await idb();
   return new Promise((res,rej)=>{
-    const tx=d.transaction(['meta','data'],'readwrite');
-    tx.objectStore('meta').delete(id);tx.objectStore('data').delete(id);
+    const tx=d.transaction(['meta','data','deep'],'readwrite');
+    tx.objectStore('meta').delete(id);tx.objectStore('data').delete(id);tx.objectStore('deep').delete(id);
     tx.oncomplete=()=>{d.close();res()};tx.onerror=()=>{d.close();rej(tx.error)};
   });
 }
@@ -325,6 +355,7 @@ async function libLoad(id){
     if(dat.av!==AV){box.textContent='Analisis versi lama, memperbarui…';an=await analyze(buf,$('libs'))}
     if(song&&song.vurl)URL.revokeObjectURL(song.vurl);
     song={buf,an,vurl:m.isVideo?URL.createObjectURL(dat.blob):null,key:id};
+    try{const dp=await libGetDeep(id);if(dp&&dp.dv===DV)song.deep=dp.deep}catch(e){}
     startPct=0;$('st0').value=0;updStart();updRate();libTouch(id);
     $('lib').style.display='none';$('ov').style.display='flex';
     const st=$('st');st.textContent='Dimuat dari perpustakaan: '+(m.name||id.split('|')[0])+(an.bpm?' · BPM ≈ '+Math.round(an.bpm):'')+(song.vurl?' · video aktif':'')+'. ';
@@ -335,8 +366,8 @@ $('libb').onclick=libOpen;
 $('libx').onclick=()=>{$('lib').style.display='none';$('ov').style.display='flex'};
 
 /* ---------- kunci, ekspor, impor chart ---------- */
-const CH_MAX=30,DIFFN=['Easy','Normal','Hard','Expert','Master'],MODEN={4:'4 jari',2:'2 jari',0:'2 jempol'};
-function curAn(){return song?song.an:demoAn()}
+const CH_MAX=30,DIFFN=['Easy','Normal','Hard','Expert','Master','Immersive'],MODEN={4:'4 jari',2:'2 jari',0:'2 jempol'};
+function curAn(){return song?(diff===5&&song.deep?song.deep:song.an):demoAn()}
 function songName(){return song?song.key.split('|')[0]:'Lagu demo'}
 function chKey(){return (song?song.key:'demo')+'|'+diff+'|'+fingers}
 function chAll(){try{return JSON.parse(localStorage.getItem('rp_charts')||'{}')}catch(e){return {}}}
@@ -362,7 +393,7 @@ function chImport(text){
   }
   const cur=curAn().dur;
   if(Math.abs((+d.dur||0)-cur)>1.5)return 'Chart ini untuk lagu lain (durasi '+Math.round(+d.dur||0)+' dtk, lagu sekarang '+Math.round(cur)+' dtk).';
-  if([0,1,2,3,4].includes(d.diff))diff=d.diff;
+  if([0,1,2,3,4,5].includes(d.diff))diff=d.diff;
   if([0,2,4].includes(d.fingers))fingers=d.fingers;
   const all=chAll();
   all[chKey()]={id:hash32(JSON.stringify(d.n)),rate:+d.rate||0,dur:+d.dur,diff,fingers,when:Date.now(),n:d.n};
@@ -422,7 +453,7 @@ function updStart(){
 }
 $('pr').oninput=e=>{prac=Math.round(+e.target.value*100)/100;$('prv').textContent=prac.toFixed(2)+'×';saveCfg()};
 $('st0').oninput=e=>{startPct=+e.target.value;updStart()};
-$('rcfg').onclick=()=>{spd=1;rat=0.5;diff=0;fingers=4;prac=1;off=0;opt.k=true;opt.v=true;opt.kv=50;opt.d3=true;opt.mel=false;opt.cs='new';applyUI();saveCfg()};
+$('rcfg').onclick=()=>{spd=1;rat=0.5;diff=0;fingers=4;prac=1;off=0;opt.k=true;opt.v=true;opt.kv=50;opt.d3=true;opt.mel=false;opt.cs='new';opt.imm=false;applyUI();saveCfg()};
 
 function progress(){
   if(!running||!ctx)return;
@@ -540,8 +571,11 @@ function recFor(all){return all[scoreKey()]||(getLock()?undefined:all[(song?song
 function loadScores(){try{return JSON.parse(localStorage.getItem('rp_scores')||'{}')}catch(e){return {}}}
 function updRate(){
   const el=$('rt');if(!el)return;
+  const need=diff===5&&song&&!song.deep;
+  $('dsb').style.display=need?'inline-block':'none';
+  if(need){el.innerHTML='Immersive: lagu ini belum dipindai mendalam. Tekan tombol di bawah (pertama kali bisa beberapa menit).';return}
   try{
-    const an=song?song.an:demoAn(),lk=getLock(),o=lk?lk.notes:gen(an),r=rateOf(o,an.dur),old=recFor(loadScores());
+    const an=curAn(),lk=getLock(),o=lk?lk.notes:gen(an),r=rateOf(o,an.dur),old=recFor(loadScores());
     el.innerHTML='Perkiraan tingkat: <b>★ '+r.toFixed(1)+'</b> · '+(Math.round(o.length/Math.max(1,an.dur)*10)/10)+' note/dtk'+(lk?' · 🔒 terkunci':'')+(old?'<br>Rekor: <b>'+old.score+'</b> ('+old.grade+', '+old.acc+'%'+(old.fc?', FC':'')+')':'');
   }catch(e){el.textContent=''}
 }
@@ -768,12 +802,194 @@ async function analyze(buf,st){
   return{c:keepC,dur:len/sr,bpm:G?tm.bpm:0,mel:Math.round(100*wm/Math.max(1,keepC.length))};
 }
 
+/* ---------- Immersive: pemindaian mendalam (note filter) ---------- */
+const DV=1;
+async function deepScan(buf,an,st){
+  const sr=buf.sampleRate,N=4096,H=1024,len=buf.length;
+  if(len/sr>600)throw new Error('lagu terlalu panjang untuk Immersive (maks 10 menit)');
+  const chL=buf.getChannelData(0),chR=buf.numberOfChannels>1?buf.getChannelData(1):chL;
+  const F=Math.floor((len-N)/H);
+  if(F<100)throw new Error('lagu terlalu pendek');
+  const bin=f=>Math.round(f/sr*N),K=Math.min(N/2-2,bin(6000))+1;
+  const hann=new Float32Array(N);for(let i=0;i<N;i++)hann[i]=0.5-0.5*Math.cos(2*Math.PI*i/(N-1));
+  const re=new Float32Array(N),im=new Float32Array(N);
+  const pf=[new Float32Array(F),new Float32Array(F),new Float32Array(F)],vf=new Float32Array(F),en=new Float32Array(F);
+  const f0m=new Float32Array(F*3),f0s=new Float32Array(F*3),f0c=new Float32Array(F*3);
+  const CH=600,MG=10,W=CH+2*MG;
+  const Mg=new Float32Array(W*K),Sg=new Float32Array(W*K),A=new Float32Array(W*K),Hh=new Float32Array(W*K),Pp=new Float32Array(W*K),Hm=new Float32Array(W*K),Pm=new Float32Array(W*K),Cm=new Float32Array(W*K);
+  const b3=[bin(30),bin(250),bin(3500),K],bc0=bin(300),bc1=Math.min(K-1,bin(3400)),lo0=bin(130),hi0=bin(1100);
+  const hb=new Float32Array(K+2),win=new Float32Array(17);
+  let sumM=0,sumS=0;
+  const med=n=>{for(let i=1;i<n;i++){const v=win[i];let j=i-1;while(j>=0&&win[j]>v){win[j+1]=win[j];j--}win[j+1]=v}return win[n>>1]};
+  const salf=k0=>{let s=0;for(let n=1;n<=4;n++){const kk=n*k0;if(kk+1>=K)break;s+=(1-0.2*(n-1))*Math.max(hb[kk-1],hb[kk],hb[kk+1])}return s};
+  for(let cs=0;cs<F;cs+=CH){
+    const ce=Math.min(F,cs+CH),fa=Math.max(0,cs-MG),fb=Math.min(F,ce+MG),nF=fb-fa;
+    for(let j=0;j<nF;j++){
+      const f=fa+j;
+      for(let i=0;i<N;i++){const w=hann[i];re[i]=chL[f*H+i]*w;im[i]=chR[f*H+i]*w}
+      fft(re,im);
+      for(let k=1;k<K;k++){
+        const a=re[k],b=im[k],c=re[N-k],d=im[N-k];
+        const Lr=(a+c)/2,Li=(b-d)/2,Rr=(b+d)/2,Ri=-(a-c)/2;
+        const o=j*K+k;
+        Mg[o]=Math.hypot((Lr+Rr)/2,(Li+Ri)/2);Sg[o]=Math.hypot((Lr-Rr)/2,(Li-Ri)/2);A[o]=Mg[o]+Sg[o];
+      }
+    }
+    for(let k=0;k<K;k++)for(let j=0;j<nF;j++){let n=0;for(let q=Math.max(0,j-8);q<=Math.min(nF-1,j+8);q++)win[n++]=A[q*K+k];Hh[j*K+k]=med(n)}
+    for(let j=0;j<nF;j++)for(let k=0;k<K;k++){let n=0;for(let q=Math.max(0,k-8);q<=Math.min(K-1,k+8);q++)win[n++]=A[j*K+q];Pp[j*K+k]=med(n)}
+    for(let o=0;o<nF*K;o++){
+      const h2=Hh[o]*Hh[o],p2=Pp[o]*Pp[o],w=h2/(h2+p2+1e-12);
+      Hm[o]=A[o]*w;Pm[o]=A[o]*(1-w);
+      const m2=Mg[o]*Mg[o],s2=Sg[o]*Sg[o];Cm[o]=Mg[o]*(m2/(m2+s2+1e-12));
+    }
+    for(let f=cs;f<ce;f++){
+      const j=f-fa;let e=0;
+      for(let k=1;k<K;k++)e+=A[j*K+k];
+      en[f]=e;
+      if(j>0){
+        for(let b=0;b<3;b++){let fl=0;for(let k=b3[b];k<b3[b+1];k++){const d=Math.log1p(10*Pm[j*K+k])-Math.log1p(10*Pm[(j-1)*K+k]);if(d>0)fl+=d}pf[b][f]=fl}
+        let fc=0;for(let k=bc0;k<=bc1;k++){const d=Math.log1p(10*Cm[j*K+k])-Math.log1p(10*Cm[(j-1)*K+k]);if(d>0)fc+=d}vf[f]=fc;
+      }
+      for(let k=bc0;k<=bc1;k++){sumM+=Mg[j*K+k];sumS+=Sg[j*K+k]}
+      for(let k=0;k<K;k++)hb[k]=Hm[j*K+k];
+      let first=0;
+      for(let it=0;it<3;it++){
+        let bs=0,bk=0;
+        for(let k0=lo0;k0<=hi0;k0++){const s=salf(k0);if(s>bs){bs=s;bk=k0}}
+        if(!bk||bs<=0)break;
+        if(it===0)first=bs;else if(bs<0.3*first)break;
+        const a=salf(bk-1),c=salf(bk+1),dd=a-2*bs+c,kk=bk+(dd<0?0.5*(a-c)/dd:0);
+        let cr=0,cn=0;
+        for(let n=1;n<=3;n++){const q=n*bk;if(q<K){cr+=Mg[j*K+q]/(Mg[j*K+q]+Sg[j*K+q]+1e-9);cn++}}
+        f0m[f*3+it]=69+12*Math.log2(kk*sr/N/440);f0s[f*3+it]=bs;f0c[f*3+it]=cn?cr/cn:0.5;
+        for(let n=1;n<=4;n++)for(let q=n*bk-1;q<=n*bk+1;q++)if(q>=0&&q<K)hb[q]*=0.15;
+      }
+    }
+    st.textContent='Memindai mendalam… '+Math.round(ce/F*100)+'%';
+    await new Promise(r=>setTimeout(r));
+  }
+  st.textContent='Memilah instrumen dan vokal…';await new Promise(r=>setTimeout(r));
+  const stereo=sumS/(sumM+1e-9),fps=sr/H,dur=len/sr,fx=f=>(f*H+N/2-H/2)/sr+0.008;
+  const norm=a=>{let s=0;for(let i=0;i<a.length;i++)s+=a[i];const mu=s/a.length||1;for(let i=0;i<a.length;i++)a[i]/=mu};
+  pf.forEach(norm);norm(vf);
+  const sm=new Float32Array(F),ps2=new Float64Array(F+1);
+  for(let i=0;i<F;i++)ps2[i+1]=ps2[i]+en[i];
+  for(let i=0;i<F;i++){const lo=Math.max(0,i-5),hi=Math.min(F,i+6);sm[i]=(ps2[hi]-ps2[lo])/(hi-lo)}
+  const srt=Array.from(sm).sort((a,b)=>a-b),p95=srt[Math.floor(F*0.95)]||1e-6;
+  const ev=t=>sm[Math.max(0,Math.min(F-1,Math.round((t*sr-N/2+H/2)/H)))]/p95;
+  // jejak nada (multi-F0)
+  const tracks=[];let actv=[];
+  for(let f=0;f<F;f++){
+    if(sm[f]/p95>=0.08){
+      for(let i=0;i<3;i++){
+        const s=f0s[f*3+i];if(!(s>0))continue;
+        const m=f0m[f*3+i],c=f0c[f*3+i];
+        let bt=null,bd=1.2;
+        for(const a of actv){if(a.lf===f)continue;const d=Math.abs(a.m-m);if(d<bd){bd=d;bt=a}}
+        if(bt){bt.m=0.7*bt.m+0.3*m;bt.lf=f;bt.sum+=s;bt.cr+=c;bt.n++}
+        else actv.push({m,f0:f,lf:f,sum:s,cr:c,n:1});
+      }
+    }
+    actv=actv.filter(a=>{if(f-a.lf>2){tracks.push(a);return false}return true});
+  }
+  tracks.push(...actv);
+  const ss=tracks.filter(a=>a.n>=3).map(a=>a.sum/a.n).sort((a,b)=>a-b),p90=ss[Math.floor(ss.length*0.9)]||1;
+  const stOK=stereo>0.04;
+  let tn=tracks.filter(a=>a.n>=3).map(a=>{
+    const d=(a.lf-a.f0+1)*H/sr,sn=a.sum/a.n/p90,cr=a.cr/a.n;
+    return{t:fx(a.f0),dur:d,m:a.m,s:sn,cr,voc:stOK&&cr>=0.8&&a.m>=50&&a.m<=82};
+  }).filter(x=>!(x.s<0.12&&x.dur<0.6)).sort((a,b)=>a.t-b.t);
+  // masking: nada panjang menutupi serangan ulang pada nada yang sama
+  for(const L of tn){
+    if(L.dead||L.dur<0.5)continue;
+    for(const o of tn){
+      if(o===L||o.dead||o.t<=L.t+0.05)continue;
+      if(o.t>=L.t+L.dur)break;
+      if(o.voc===L.voc&&Math.abs(o.m-L.m)<=1)o.dead=true;
+    }
+  }
+  tn=tn.filter(x=>!x.dead);
+  // unison: vokal dan instrumen senada -> double lane
+  const instN=tn.filter(x=>!x.voc);
+  for(const v of tn){
+    if(!v.voc)continue;
+    const p=instN.find(i=>!i.used&&Math.abs(i.t-v.t)<=0.06&&[0,1,11].includes((((Math.round(v.m)-Math.round(i.m))%12)+12)%12));
+    if(p){p.used=true;v.dbl=true;const lv=v.dur>=0.5,lp=p.dur>=0.5;v.hd=lv&&lp?Math.min((v.dur+p.dur)/2,3):(lv||lp?Math.min(Math.max(v.dur,p.dur),3):0)}
+  }
+  tn=tn.filter(x=>!x.used);
+  // perkusi
+  const drums=[];
+  [[0,0.05],[1,0.45],[2,0.92]].forEach(([b,pc])=>{
+    for(const p of peaks(pf[b],fps,1.3,0.3,1)){const t=fx(p.f);if(ev(t)>=0.08)drums.push({t,s:p.s,pc})}
+  });
+  // suku kata vokal (rap / vokal cepat) dari aliran tengah
+  const dtw=drums.filter(d=>(d.pc<0.1&&d.s>=1.5)||d.s>=3.5).map(d=>d.t).sort((a,b)=>a-b);
+  const nearDrum=t=>{let lo=0,hi=dtw.length;while(lo<hi){const md=(lo+hi)>>1;if(dtw[md]<t-0.05)lo=md+1;else hi=md}return lo<dtw.length&&dtw[lo]<=t+0.05};
+  const vc=new Float32Array(F);
+  for(let f=0;f<F;f++)vc[f]=Math.max(0,vf[f]-0.5*pf[0][f]);
+  norm(vc);
+  const vt=tn.filter(x=>x.voc);
+  const syl=[];
+  for(const p of peaks(vc,fps,1.2,0.2,1)){const t=fx(p.f);if(ev(t)>=0.08&&!nearDrum(t)&&!vt.some(x=>Math.abs(x.t-t)<0.08))syl.push({t,s:p.s})}
+  // profil lagu
+  const vocCount=vt.length+syl.length,vocRate=vocCount/dur;
+  const instShort=tn.filter(x=>!x.voc&&x.dur<0.5).length,instRate=(instShort+0.5*drums.length)/dur;
+  const pitched=vt.length/Math.max(1,vocCount);
+  const rap=vocRate>=4&&pitched<0.4,hasVoc=vocRate>=0.6;
+  let wT=1,wD=0.95,wV=1,label='lirik + instrumen sebanding';
+  if(!hasVoc){wT=1.05;wV=0.8;label='instrumental (tanpa vokal jelas)'}
+  else if(rap){wV=1.3;wT=0.7;wD=0.9;label='rap / vokal cepat'}
+  else if(vocRate<0.8*instRate){wT=1.2;wV=0.8;label='lirik, instrumen lebih cepat dari vokal'}
+  // anchor ritme (lunak): kisi dari jarak antar-drum dan BPM
+  let step=0,phase=0,ok=false;
+  const dtm=drums.filter(d=>d.s>=2).map(d=>d.t).sort((a,b)=>a-b);
+  if(dtm.length>20){
+    const hist=new Float32Array(62);
+    for(let i=1;i<dtm.length;i++){const d=dtm[i]-dtm[i-1];if(d>=0.07&&d<0.6)hist[Math.round(d*100)]+=1}
+    const sc=i=>hist[i]+0.5*hist[i-1]+0.5*hist[i+1];
+    let bi=7;for(let i=7;i<60;i++)if(sc(i)>sc(bi))bi=i;
+    step=bi/100;
+    if(an&&an.bpm){let best=60/an.bpm/4;for(const q of [1,2,3,4,6,8]){const c=60/an.bpm/q;if(Math.abs(c-step)<Math.abs(best-step))best=c}if(Math.abs(best-step)<0.15*step)step=best}
+    let sx=0,sy=0;for(const t of dtm){const a=2*Math.PI*((t%step)/step);sx+=Math.cos(a);sy+=Math.sin(a)}
+    ok=Math.hypot(sx,sy)/dtm.length>=0.35;
+    phase=((Math.atan2(sy,sx)/(2*Math.PI))*step+step)%step;
+  }
+  const snap=t=>{if(!ok)return t;const g=Math.round((t-phase)/step)*step+phase,d=g-t;return Math.abs(d)<0.3*step?t+0.4*d:t};
+  // kandidat akhir
+  const C=[];
+  const reg=m=>Math.max(0,Math.min(1,(m-45)/40));
+  for(const x of tn){
+    const long=x.dur>=0.5,sc=1+3*Math.min(1.5,x.s);
+    C.push({t:snap(x.t),s:sc*(x.voc?(long?1:wV):wT),v:x.voc?1:0,lv:0,hd:long?Math.min(x.dur,3):0,dbl:!!x.dbl,hd2:0,pc:x.voc?0.3+0.4*reg(x.m):reg(x.m),lay:x.voc?'V':'T',m0:x.m});
+    if(x.dbl&&x.hd){C[C.length-1].hd=x.hd}
+  }
+  for(const d of drums)C.push({t:snap(d.t),s:d.s*wD,v:0,lv:0,hd:0,pc:d.pc,lay:'D'});
+  for(const y of syl)C.push({t:snap(y.t),s:y.s*wV,v:1,lv:0,hd:0,pc:0.4+0.2*((Math.round(y.t*1000)%7)/6),lay:'S'});
+  const dts=C.map(c=>c.t).sort((a,b)=>a-b);
+  const near=t=>{let lo=0,hi=dts.length;while(lo<hi){const md=(lo+hi)>>1;if(dts[md]<t-0.04)lo=md+1;else hi=md}return lo<dts.length&&dts[lo]<=t+0.04};
+  if(an&&an.c)for(const c of an.c){
+    if((c.lv||0)>2||c.s<1||near(c.t)||ev(c.t)<0.08)continue;
+    C.push({t:c.t,s:c.s*0.55,v:c.v,lv:0,hd:0,pc:c.pc,lay:'B'});
+  }
+  // nada untuk keycap melodi
+  const mt=tn.slice().sort((a,b)=>a.t-b.t);
+  const fold=m=>{let v=Math.round(m);while(v<57)v+=12;while(v>81)v-=12;return v};
+  for(const c of C){
+    if(c.m0!==undefined){c.mp=fold(c.m0);delete c.m0;continue}
+    let best=null,bd=1.2;
+    for(const x of mt){const d=Math.abs(c.t-(x.t+x.dur/2));if(d<bd){bd=d;best=x}}
+    c.mp=best?fold(best.m):57+Math.round((c.pc===undefined?0.5:c.pc)*24);
+  }
+  C.sort((a,b)=>a.t-b.t);
+  return{c:C,dur,bpm:an?an.bpm:0,mel:an?an.mel:0,prof:{label,rap,hasVoc,vocRate:Math.round(vocRate*10)/10,instRate:Math.round(instRate*10)/10,stereo:Math.round(stereo*100)/100,step:Math.round(step*1000)/1000,counts:{tonal:tn.length,drum:drums.length,syl:syl.length,long:tn.filter(x=>x.dur>=0.5).length}}};
+}
+
 /* ---------- generator chart ---------- */
 function gen(an){
   const TH=fingers===0,F2=fingers<=2,zn=l=>l>>1;
-  const dm=[1,0.72,0.55,0.42,0.34][diff];
+  const IMM=diff===5,dm=[1,0.72,0.55,0.42,0.34,0.30][diff];
   const mg=Math.max(0.04,Math.min(0.9,0.10*Math.pow(spd,1.2)*(TH?1.5:F2?1.4:1)*dm));
-  const cut=[0.2,0,0,0,0][diff];
+  const cut=[0.2,0,0,0,0,0][diff];
   const keep=arr=>{if(!cut||arr.length<10)return arr;const q=arr.map(c=>c.s).sort((a,b)=>a-b),t2=q[Math.floor(q.length*cut)];return arr.filter(c=>c.s>=t2)};
   const base=an.c.filter(c=>(c.lv||0)<=diff),pv=keep(base.filter(c=>c.v)),pi=keep(base.filter(c=>!c.v));
   const mix=diff>=3,pool=mix?base:(rat<=0?pi:rat>=1?pv:pv.concat(pi));
@@ -810,8 +1026,8 @@ function gen(an){
   for(let i=0;i<sel.length;i++){
     const c=sel[i],t=c.t+LEAD,gn=i<sel.length-1?sel[i+1].t-c.t:9,gl=out.length?t-out[out.length-1].t:9;
     const fr=[0,1,2,3].filter(l=>busy[l]<t-0.1&&lc[l]<=t&&(!TH||tf[zn(l)]<=t)),act=busy.filter(b=>b>t).length,strong=c.s>=th;
-    if(act===0&&strong&&fr.length>=2&&gn>=mg*1.2&&R()<0.3+diff*0.04){
-      const k=R(),adj=[];
+    if(act===0&&(strong||(IMM&&c.dbl))&&fr.length>=2&&gn>=mg*1.2&&(R()<0.3+diff*0.04||(IMM&&c.dbl))){
+      const k=(IMM&&c.dbl)?0.1:R(),adj=[];
       for(let l=0;l<3;l++)if((!TH||l===1)&&fr.includes(l)&&fr.includes(l+1))adj.push([l,l+1]);
       const wide=[[0,3],[0,2],[1,3]].filter(p=>fr.includes(p[0])&&fr.includes(p[1]));
       let a=null,hm=0;
@@ -820,7 +1036,8 @@ function gen(an){
       else if(k<0.85&&adj.length){a=adj[(R()*adj.length)|0];hm=1}
       else if(wide.length&&!F2){a=wide[(R()*wide.length)|0];hm=2}
       if(a){
-        const d=holdLen(i,t);let h=[0,0];
+        if(IMM&&c.hd>0.35)hm=F2?1:2;else if(IMM&&c.dbl)hm=0;
+        const d=IMM&&c.hd>0.35?Math.min(c.hd,3):holdLen(i,t);let h=[0,0];
         if(hm===1)h[R()<0.5?0:1]=d;
         if(hm===2)h=[d,d];
         a.forEach((l,x)=>{out.push({t,l,d:h[x],m:c.mp===undefined?undefined:c.mp+(x?7:0)});if(h[x])busy[l]=t+h[x]+0.06;tf[zn(l)]=t+(h[x]?h[x]+0.08:0.15);lc[l]=t+0.12});
@@ -841,7 +1058,8 @@ function gen(an){
     for(const o of op){x-=o[1];if(x<=0){pk=o;break}}
     run=pk[2]==='s'?run+1:0;jk=pk[2]==='j'?jk+1:0;
     let d=0;
-    if(act<(F2?1:2)&&R()<(strong||c.v?0.2:0.1))d=holdLen(i,t);
+    if(IMM){if(c.hd>0.35&&act<(F2?1:2))d=Math.min(c.hd,3)}
+    else if(act<(F2?1:2)&&R()<(strong||c.v?0.2:0.1))d=holdLen(i,t);
     out.push({t,l:pk[0],d,m:c.mp});if(d)busy[pk[0]]=t+d+0.06;tf[zn(pk[0])]=t+(d?d+0.08:0.15);lc[pk[0]]=t+0.12;
     prev=last;last=pk[0];
   }
@@ -856,7 +1074,8 @@ async function start(){
   FALL=1.4/spd;
   setVid();
   await prepVid();
-  try{const lk=getLock();notes=lk?lk.notes:gen(song?song.an:demoAn())}catch(e){$('st').textContent='Gagal: '+e.message;return}
+  if(diff===5&&song&&!song.deep){try{await runDeep()}catch(e){$('st').textContent='Gagal memindai: '+(e&&e.message?e.message:'error');return}}
+  try{const lk=getLock();notes=lk?lk.notes:gen(curAn())}catch(e){$('st').textContent='Gagal: '+e.message;return}
   lastGen=notes.map(n=>({...n}));
   if(song)libTouch(song.key);
   ps=prac;startSec=0;
@@ -1103,6 +1322,7 @@ $('file').onchange=async e=>{
     if(song&&song.vurl)URL.revokeObjectURL(song.vurl);
     const isV=f.type.startsWith('video')||/\.(mp4|m4v|mov|webm)$/i.test(f.name);
     song={buf,an,vurl:isV?URL.createObjectURL(f):null,key:f.name+'|'+f.size};
+    try{const dp=await libGetDeep(song.key);if(dp&&dp.dv===DV)song.deep=dp.deep}catch(e){}
     updRate();startPct=0;$('st0').value=0;updStart();
     st.textContent='Siap! '+an.c.length+' kandidat'+(an.bpm?' · BPM ≈ '+Math.round(an.bpm):'')+(song.vurl?' · video aktif':'')+' · melodi terbaca langsung di '+an.mel+'% note, sisanya diisi mengikuti alur melodi.'+(cached?' (analisis dari perpustakaan) ':' ');
     const mb=document.createElement('button');mb.textContent='Mulai lagu';mb.onclick=start;st.appendChild(mb);
