@@ -60,6 +60,7 @@ button,.btn{display:inline-block;margin:6px 4px 0;font-size:16px;padding:11px 22
 <div class="row"><span>Tingkat kesulitan: makin tinggi makin banyak note</span><div><button class="seg on" data-d="0">Easy</button><button class="seg" data-d="1">Normal</button><button class="seg" data-d="2">Hard</button><button class="seg" data-d="3">Expert</button><button class="seg" data-d="4">Master</button><button class="seg" data-d="5" id="imb" style="display:none">Immersive</button></div></div>
 <p id="rt" style="margin:4px 0 10px;font-size:14px"></p>
 <button id="dsb" style="display:none;font-size:13px;padding:7px 12px">Pindai Immersive sekarang</button>
+<div class="row" id="imr" style="display:none"><span>Mode Immersive: <b>Hybrid</b> = vokal + instrumen (auto filter), atau salah satunya saja</span><div><button class="seg on" data-m="0">Hybrid</button><button class="seg" data-m="1">Instrumental only</button><button class="seg" data-m="2">Vokal only</button></div></div>
 <button id="chb" style="font-size:13px;padding:7px 12px;background:var(--lane);color:var(--fg)">Kelola chart (kunci, ekspor, impor)</button>
 <div class="row"><span>Mode latihan: kecepatan lagu <b id="prv">1.00×</b> (nada ikut turun, rekor tidak disimpan)</span><input type="range" id="pr" min="0.5" max="1" step="0.05" value="1">
 <span>Mulai dari: <b id="stv">0:00</b></span><input type="range" id="st0" min="0" max="90" step="1" value="0"></div>
@@ -77,7 +78,7 @@ button,.btn{display:inline-block;margin:6px 4px 0;font-size:16px;padding:11px 22
 <label class="tg"><input type="checkbox" class="oV" checked>Getar saat menekan long note <small id="vn"></small></label>
 <button id="vt" style="font-size:13px;padding:7px 12px;background:var(--lane);color:var(--fg)">Tes getar</button> <button id="mt" style="font-size:13px;padding:7px 12px;background:var(--lane);color:var(--fg)">Tes nada melodi</button> <button id="kt" style="font-size:13px;padding:7px 12px;background:var(--lane);color:var(--fg)">Bandingkan keycap</button><small id="vr" style="display:block;margin:6px 0;font-size:12px"></small>
 <label class="tg"><input type="checkbox" class="o3" checked>Mode 3D (perspektif)</label>
-<label class="tg"><input type="checkbox" class="oI">Immersive (difficulty khusus: pemindaian mendalam, lebih lama)</label>
+<label class="tg"><input type="checkbox" class="oI">Immersive (Better Chart: chart rapi mengikuti ritme lagu, pemindaian mendalam, lebih lama)</label>
 <button id="rcfg" style="font-size:13px;padding:7px 12px;background:var(--lane);color:var(--fg)">Reset pengaturan</button></div>
 <button id="go">Lagu demo</button><label id="pick" class="btn" for="file">Pilih lagu sendiri</label><button id="libb">Perpustakaan lagu</button><button id="again" style="display:none">Main lagi</button><button id="lkb" style="display:none">Kunci chart ini</button>
 <input id="file" type="file" accept="audio/*,video/*,.mp3,.wav,.m4a,.ogg,.aac,.flac,.mp4,.m4v,.mov,.webm" style="position:absolute;left:-9999px;opacity:0">
@@ -116,13 +117,13 @@ function rs(){W=innerWidth;H=innerHeight;cv.width=W*D;cv.height=H*D;cv.style.wid
 addEventListener('resize',rs);rs();
 const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const L=4,LEAD=2,BPM=120,B=60/BPM;
-let FALL=1.4,spd=1,rat=0.5,song=null,fingers=4,diff=0,vidOn=false,paused=false,cdn=0,iv=0,nb=null,cmp=null,fx=[],cfgReady=false,lastBuzz=0,songDur=60,lastGen=[],prac=1,ps=1,startSec=0,startPct=0,lastRate=0,rtT=0,calB=[],calE=[],calIv=0,calTo=0,calVal=null,calLast=null,calMaster=null,off=0,errs=[],rec=[],fbMs;
+let FALL=1.4,spd=1,rat=0.5,song=null,fingers=4,diff=0,vidOn=false,paused=false,cdn=0,iv=0,nb=null,cmp=null,fx=[],cfgReady=false,lastBuzz=0,songDur=60,lastGen=[],immMode=0,prac=1,ps=1,startSec=0,startPct=0,lastRate=0,rtT=0,calB=[],calE=[],calIv=0,calTo=0,calVal=null,calLast=null,calMaster=null,off=0,errs=[],rec=[],fbMs;
 let notes=[],ctx,t0=0,score=0,combo=0,maxc=0,cnt={},fb='',fbT=0,holds={},running=false,endT=0,flash=[0,0,0,0];
 
 $('spd').oninput=e=>{spd=+e.target.value;$('sv').textContent=spd.toFixed(2)+'×';saveCfg()};
 $('rat').oninput=e=>{rat=e.target.value/100;$('rv').textContent=e.target.value+'%';$('ri').textContent=(100-e.target.value)+'%';saveCfg()};
 $('off').oninput=e=>{off=e.target.value/1000;$('offv').textContent=e.target.value+' ms';saveCfg()};
-document.querySelectorAll('.seg').forEach(b=>b.onclick=()=>{if(b.dataset.f!==undefined)fingers=+b.dataset.f;if(b.dataset.d!==undefined)diff=+b.dataset.d;if(b.dataset.p!==undefined)prac=+b.dataset.p;Array.from(b.parentNode.children).forEach(x=>x.classList.toggle('on',x===b));saveCfg()});
+document.querySelectorAll('.seg').forEach(b=>b.onclick=()=>{if(b.dataset.f!==undefined)fingers=+b.dataset.f;if(b.dataset.d!==undefined)diff=+b.dataset.d;if(b.dataset.p!==undefined)prac=+b.dataset.p;if(b.dataset.m!==undefined)immMode=+b.dataset.m;Array.from(b.parentNode.children).forEach(x=>x.classList.toggle('on',x===b));updImm();saveCfg()});
 
 /* ---------- pengaturan, suara ketukan, getar ---------- */
 const opt={k:true,v:true,kv:50,d3:true,mel:false,cs:'new',imm:false};
@@ -216,7 +217,7 @@ function stopBuzz(){try{navigator.vibrate&&navigator.vibrate(0)}catch(e){}}
 function saveCfg(){
   if(!cfgReady)return;
   clearTimeout(rtT);rtT=setTimeout(updRate,150);
-  try{localStorage.setItem('rp_cfg',JSON.stringify({spd,rat,diff,fingers,prac,off,k:opt.k,v:opt.v,kv:opt.kv,d3:opt.d3,mel:opt.mel,cs:opt.cs,imm:opt.imm}))}catch(e){}
+  try{localStorage.setItem('rp_cfg',JSON.stringify({spd,rat,diff,fingers,prac,off,k:opt.k,v:opt.v,kv:opt.kv,d3:opt.d3,mel:opt.mel,cs:opt.cs,imm:opt.imm,im:immMode}))}catch(e){}
 }
 function applyTheme(){
   if(vidOn||opt.d3)document.documentElement.setAttribute('data-theme','dark');
@@ -232,8 +233,9 @@ function applyUI(){
     if(b.dataset.f!==undefined)b.classList.toggle('on',+b.dataset.f===fingers);
     if(b.dataset.d!==undefined)b.classList.toggle('on',+b.dataset.d===diff);
     if(b.dataset.p!==undefined)b.classList.toggle('on',+b.dataset.p===prac);
+    if(b.dataset.m!==undefined)b.classList.toggle('on',+b.dataset.m===immMode);
   });
-  syncOpt();applyTheme();
+  syncOpt();applyTheme();updImm();
 }
 function loadCfg(){
   try{
@@ -251,6 +253,7 @@ function loadCfg(){
       if(typeof c.mel==='boolean')opt.mel=c.mel;
       if(c.cs==='old'||c.cs==='new')opt.cs=c.cs;
       if(typeof c.imm==='boolean')opt.imm=c.imm;
+      if([0,1,2].includes(c.im))immMode=c.im;
       if(c.kv>=0&&c.kv<=200)opt.kv=c.kv;
     }
   }catch(e){}
@@ -367,9 +370,34 @@ $('libx').onclick=()=>{$('lib').style.display='none';$('ov').style.display='flex
 
 /* ---------- kunci, ekspor, impor chart ---------- */
 const CH_MAX=30,DIFFN=['Easy','Normal','Hard','Expert','Master','Immersive'],MODEN={4:'4 jari',2:'2 jari',0:'2 jempol'};
-function curAn(){return song?(diff===5&&song.deep?song.deep:song.an):demoAn()}
+function updImm(){const r=$('imr');if(r)r.style.display=(opt.imm&&diff===5)?'block':'none'}
+function immView(d,mode){
+  if(mode===0)return d;
+  const out=[];
+  for(const c of d.c){
+    if(c.dbl){
+      if(mode===1)out.push({...c,v:0,lay:'T',dbl:false,hd:c.hdI||0,pc:c.pcI!==undefined?c.pcI:c.pc,mp:c.mpI!==undefined?c.mpI:c.mp});
+      else out.push({...c,dbl:false,hd:c.hdV||0});
+      continue;
+    }
+    const vocal=c.lay==='V'||c.lay==='S'||(c.lay==='B'&&c.v===1);
+    if((mode===1&&!vocal)||(mode===2&&vocal))out.push(c);
+  }
+  return {...d,c:out};
+}
+function immAn(){
+  const d=song.deep;
+  if(immMode===0)return d;
+  if(immMode===2&&d.prof&&!d.prof.hasVoc)throw new Error('Vokal tidak terdeteksi di lagu ini (kemungkinan instrumental). Coba mode Hybrid atau Instrumental only.');
+  if(!d._v)d._v={};
+  if(!d._v[immMode])d._v[immMode]=immView(d,immMode);
+  const v=d._v[immMode];
+  if(v.c.length<10)throw new Error((immMode===2?'Vokal':'Instrumen')+' tidak cukup terdeteksi di lagu ini. Coba mode Hybrid'+(immMode===2?' atau Instrumental only.':' atau Vokal only.'));
+  return v;
+}
+function curAn(){return song?(diff===5&&song.deep?immAn():song.an):demoAn()}
 function songName(){return song?song.key.split('|')[0]:'Lagu demo'}
-function chKey(){return (song?song.key:'demo')+'|'+diff+'|'+fingers}
+function chKey(){return (song?song.key:'demo')+'|'+diff+'|'+fingers+(diff===5?'|b'+immMode:'')}
 function chAll(){try{return JSON.parse(localStorage.getItem('rp_charts')||'{}')}catch(e){return {}}}
 function chSave(all){try{localStorage.setItem('rp_charts',JSON.stringify(all));return true}catch(e){return false}}
 function hash32(str){let h=2166136261;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0).toString(36)}
@@ -384,7 +412,7 @@ function setLock(o,dur){
   return chSave(all);
 }
 function delLock(){const all=chAll();delete all[chKey()];chSave(all)}
-function chText(){const e=chAll()[chKey()];if(!e)return null;return JSON.stringify({rp:1,name:songName(),diff,fingers,dur:e.dur,rate:e.rate,n:e.n})}
+function chText(){const e=chAll()[chKey()];if(!e)return null;return JSON.stringify({rp:1,name:songName(),diff,fingers,im:diff===5?immMode:undefined,dur:e.dur,rate:e.rate,n:e.n})}
 function chImport(text){
   let d;try{d=JSON.parse(text)}catch(e){return 'Kode bukan JSON yang valid.'}
   if(!d||d.rp!==1||!Array.isArray(d.n)||d.n.length<1||d.n.length>20000)return 'Format chart tidak dikenali.';
@@ -394,6 +422,7 @@ function chImport(text){
   const cur=curAn().dur;
   if(Math.abs((+d.dur||0)-cur)>1.5)return 'Chart ini untuk lagu lain (durasi '+Math.round(+d.dur||0)+' dtk, lagu sekarang '+Math.round(cur)+' dtk).';
   if([0,1,2,3,4,5].includes(d.diff))diff=d.diff;
+  if(d.diff===5&&[0,1,2].includes(d.im))immMode=d.im;
   if([0,2,4].includes(d.fingers))fingers=d.fingers;
   const all=chAll();
   all[chKey()]={id:hash32(JSON.stringify(d.n)),rate:+d.rate||0,dur:+d.dur,diff,fingers,when:Date.now(),n:d.n};
@@ -404,7 +433,7 @@ function chImport(text){
 /* -- UI chart -- */
 function chStatus(){
   const lk=getLock();
-  $('chs').innerHTML='<b>'+songName().replace(/</g,'&lt;')+'</b><br>'+DIFFN[diff]+' · '+MODEN[fingers]+'<br>'+(lk?'🔒 Chart terkunci: ★ '+(+lk.rate).toFixed(1)+' · '+lk.n.length+' note<br><small>Kecepatan jatuh dan offset tetap bisa diatur; kepadatan note terkunci.</small>':'Chart acak (belum dikunci): dibuat ulang tiap main.');
+  $('chs').innerHTML='<b>'+songName().replace(/</g,'&lt;')+'</b><br>'+DIFFN[diff]+(diff===5?' ('+['Hybrid','Instrumental only','Vokal only'][immMode]+')':'')+' · '+MODEN[fingers]+'<br>'+(lk?'🔒 Chart terkunci: ★ '+(+lk.rate).toFixed(1)+' · '+lk.n.length+' note<br><small>Kecepatan jatuh dan offset tetap bisa diatur; kepadatan note terkunci.</small>':'Chart acak (belum dikunci): dibuat ulang tiap main.');
   for(const id of ['chd','che','chc'])$(id).style.display=lk?'inline-block':'none';
 }
 function chMsg(t){$('chm').textContent=t}
@@ -453,7 +482,7 @@ function updStart(){
 }
 $('pr').oninput=e=>{prac=Math.round(+e.target.value*100)/100;$('prv').textContent=prac.toFixed(2)+'×';saveCfg()};
 $('st0').oninput=e=>{startPct=+e.target.value;updStart()};
-$('rcfg').onclick=()=>{spd=1;rat=0.5;diff=0;fingers=4;prac=1;off=0;opt.k=true;opt.v=true;opt.kv=50;opt.d3=true;opt.mel=false;opt.cs='new';opt.imm=false;applyUI();saveCfg()};
+$('rcfg').onclick=()=>{spd=1;rat=0.5;diff=0;fingers=4;prac=1;immMode=0;off=0;opt.k=true;opt.v=true;opt.kv=50;opt.d3=true;opt.mel=false;opt.cs='new';opt.imm=false;applyUI();saveCfg()};
 
 function progress(){
   if(!running||!ctx)return;
@@ -566,7 +595,7 @@ function rateOf(o,dur){
   const raw=p75*0.9+pk*0.25+(dbl/o.length)*6+(hold/o.length)*2;
   return Math.max(1,Math.min(15,0.5+raw*0.55));
 }
-function scoreKey(){const lk=getLock();return (song?song.key:'demo')+'|'+diff+'|'+(lk?'L'+lk.id:'R')}
+function scoreKey(){const lk=getLock();return (song?song.key:'demo')+'|'+diff+(diff===5?'m'+immMode:'')+'|'+(lk?'L'+lk.id:'R')}
 function recFor(all){return all[scoreKey()]||(getLock()?undefined:all[(song?song.key:'demo')+'|'+diff])}
 function loadScores(){try{return JSON.parse(localStorage.getItem('rp_scores')||'{}')}catch(e){return {}}}
 function updRate(){
@@ -577,7 +606,7 @@ function updRate(){
   try{
     const an=curAn(),lk=getLock(),o=lk?lk.notes:gen(an),r=rateOf(o,an.dur),old=recFor(loadScores());
     el.innerHTML='Perkiraan tingkat: <b>★ '+r.toFixed(1)+'</b> · '+(Math.round(o.length/Math.max(1,an.dur)*10)/10)+' note/dtk'+(lk?' · 🔒 terkunci':'')+(old?'<br>Rekor: <b>'+old.score+'</b> ('+old.grade+', '+old.acc+'%'+(old.fc?', FC':'')+')':'');
-  }catch(e){el.textContent=''}
+  }catch(e){el.textContent=(diff===5&&e&&e.message)?e.message:''}
 }
 function resHead(){
   const tot=Math.max(1,notes.length),acc=100*(300*cnt.PERFECT+200*cnt.GREAT+100*cnt.GOOD)/(300*tot);
@@ -803,7 +832,7 @@ async function analyze(buf,st){
 }
 
 /* ---------- Immersive: pemindaian mendalam (note filter) ---------- */
-const DV=1;
+const DV=2;
 async function deepScan(buf,an,st){
   const sr=buf.sampleRate,N=4096,H=1024,len=buf.length;
   if(len/sr>600)throw new Error('lagu terlalu panjang untuk Immersive (maks 10 menit)');
@@ -914,7 +943,7 @@ async function deepScan(buf,an,st){
   for(const v of tn){
     if(!v.voc)continue;
     const p=instN.find(i=>!i.used&&Math.abs(i.t-v.t)<=0.06&&[0,1,11].includes((((Math.round(v.m)-Math.round(i.m))%12)+12)%12));
-    if(p){p.used=true;v.dbl=true;const lv=v.dur>=0.5,lp=p.dur>=0.5;v.hd=lv&&lp?Math.min((v.dur+p.dur)/2,3):(lv||lp?Math.min(Math.max(v.dur,p.dur),3):0)}
+    if(p){p.used=true;v.dbl=true;v.pI=p.m;v.hdI=p.dur>=0.5?Math.min(p.dur,3):0;v.hdV=v.dur>=0.5?Math.min(v.dur,3):0;const lv=v.dur>=0.5,lp=p.dur>=0.5;v.hd=lv&&lp?Math.min((v.dur+p.dur)/2,3):(lv||lp?Math.min(Math.max(v.dur,p.dur),3):0)}
   }
   tn=tn.filter(x=>!x.used);
   // perkusi
@@ -935,7 +964,7 @@ async function deepScan(buf,an,st){
   const vocCount=vt.length+syl.length,vocRate=vocCount/dur;
   const instShort=tn.filter(x=>!x.voc&&x.dur<0.5).length,instRate=(instShort+0.5*drums.length)/dur;
   const pitched=vt.length/Math.max(1,vocCount);
-  const rap=vocRate>=4&&pitched<0.4,hasVoc=vocRate>=0.6;
+  const hasVoc=vt.length/dur>=0.15||syl.length/dur>=2.2,rap=vocRate>=4&&pitched<0.4&&hasVoc;
   let wT=1,wD=0.95,wV=1,label='lirik + instrumen sebanding';
   if(!hasVoc){wT=1.05;wV=0.8;label='instrumental (tanpa vokal jelas)'}
   else if(rap){wV=1.3;wT=0.7;wD=0.9;label='rap / vokal cepat'}
@@ -960,7 +989,7 @@ async function deepScan(buf,an,st){
   const reg=m=>Math.max(0,Math.min(1,(m-45)/40));
   for(const x of tn){
     const long=x.dur>=0.5,sc=1+3*Math.min(1.5,x.s);
-    C.push({t:snap(x.t),s:sc*(x.voc?(long?1:wV):wT),v:x.voc?1:0,lv:0,hd:long?Math.min(x.dur,3):0,dbl:!!x.dbl,hd2:0,pc:x.voc?0.3+0.4*reg(x.m):reg(x.m),lay:x.voc?'V':'T',m0:x.m});
+    C.push({t:snap(x.t),s:sc*(x.voc?(long?1:wV):wT),v:x.voc?1:0,lv:0,hd:long?Math.min(x.dur,3):0,dbl:!!x.dbl,hd2:0,pc:x.voc?0.3+0.4*reg(x.m):reg(x.m),lay:x.voc?'V':'T',m0:x.m,mI0:x.pI,hdI:x.hdI,hdV:x.hdV});
     if(x.dbl&&x.hd){C[C.length-1].hd=x.hd}
   }
   for(const d of drums)C.push({t:snap(d.t),s:d.s*wD,v:0,lv:0,hd:0,pc:d.pc,lay:'D'});
@@ -975,6 +1004,8 @@ async function deepScan(buf,an,st){
   const mt=tn.slice().sort((a,b)=>a.t-b.t);
   const fold=m=>{let v=Math.round(m);while(v<57)v+=12;while(v>81)v-=12;return v};
   for(const c of C){
+    if(c.mI0!==undefined){c.mpI=fold(c.mI0);c.pcI=reg(c.mI0)}
+    delete c.mI0;
     if(c.m0!==undefined){c.mp=fold(c.m0);delete c.m0;continue}
     let best=null,bd=1.2;
     for(const x of mt){const d=Math.abs(c.t-(x.t+x.dur/2));if(d<bd){bd=d;best=x}}
@@ -985,7 +1016,187 @@ async function deepScan(buf,an,st){
 }
 
 /* ---------- generator chart ---------- */
+/* ---------- Immersive: "Better Chart" (rapi, terkunci ke grid ritme lagu) ----------
+   Dipelajari dari chart referensi (video): note menempel di grid 1/8 + 1/16, kepadatan stabil mengikuti
+   keaktifan musik, tidak pernah 3 note 1/16 berturut-turut, lane bergeser halus, chord 1 tangan, hold jarang. */
+const BC_RHO=0.60,BC_MAXNPS=7.6,BC_CHORD=0.13;
+const BC_STEP=[0.10,0.64,0.21,0.04];            // peluang lompatan lane: sama, ±1, ±2, ±3
+const BC_PAIR=[[0,1,35],[2,3,34],[1,2,12],[1,3,7],[0,2,6],[0,3,5]]; // pasangan chord (lane a, lane b, bobot)
+function bcLay(c){
+  if(c.lay==='D')return c.pc<0.3?'K':c.pc<0.7?'N':'H';
+  if(c.lay==='V'||c.lay==='S')return 'V';
+  if(c.lay==='B')return 'B';
+  return c.v?'V':'T';
+}
+// Kisi ritme: cari periode 1/8 (q) dengan koherensi onset tertinggi, lalu lacak pergeseran fase per jendela waktu
+function bcGrid(C){
+  const A=C.filter(c=>c.s>0).sort((a,b)=>a.t-b.t),n=A.length;
+  if(n<40)return null;
+  const t=new Float64Array(n),w=new Float64Array(n);
+  for(let i=0;i<n;i++){t[i]=A[i].t;w[i]=Math.sqrt(Math.max(0.1,Math.min(8,A[i].s)))}
+  const TW=2*Math.PI;
+  const co=(q,lo,hi)=>{
+    let sx=0,sy=0,sw=0;
+    for(let i=lo;i<hi;i++){const a=TW*t[i]/q;sx+=w[i]*Math.cos(a);sy+=w[i]*Math.sin(a);sw+=w[i]}
+    return sw>0?{r:Math.hypot(sx,sy)/sw,p:((Math.atan2(sy,sx)/TW)*q%q+q)%q}:{r:0,p:0};
+  };
+  const lb=x=>{let lo=0,hi=n;while(lo<hi){const m=(lo+hi)>>1;if(t[m]<x)lo=m+1;else hi=m}return lo};
+  const cs=[];
+  for(let q=0.15;q<=0.27;q+=0.0006)cs.push({q,r:co(q,0,n).r});
+  const pk=cs.filter((x,i)=>i>0&&i<cs.length-1&&x.r>=cs[i-1].r&&x.r>=cs[i+1].r).sort((a,b)=>b.r-a.r).slice(0,3);
+  if(!pk.length)return null;
+  let best=null;
+  for(const p of pk)for(let q=p.q-0.0008;q<=p.q+0.0008;q+=0.00002){const o=co(q,0,n);if(!best||o.r>best.r)best={q,r:o.r,p:o.p}}
+  const q=best.q,ph=best.p,WL=14,HOP=5,dl=[];
+  const wrap=x=>{x=((x%q)+q)%q;return x>q/2?x-q:x};
+  let prev=null;
+  for(let c=WL/2;c<=t[n-1]+WL/2;c+=HOP){
+    const lo=lb(c-WL/2),hi=lb(c+WL/2);
+    if(hi-lo<25)continue;
+    const o=co(q,lo,hi);
+    if(o.r<0.14)continue;
+    const d=prev===null?wrap(o.p-ph):prev+wrap(o.p-ph-prev);
+    prev=Math.max(-2*q,Math.min(2*q,d));dl.push({c,d:prev});
+  }
+  const dr=x=>{
+    if(!dl.length)return 0;
+    if(x<=dl[0].c)return dl[0].d;
+    if(x>=dl[dl.length-1].c)return dl[dl.length-1].d;
+    let i=1;while(dl[i].c<x)i++;
+    const a=dl[i-1],b=dl[i];return a.d+(b.d-a.d)*(x-a.c)/(b.c-a.c);
+  };
+  return{q,ph,r:best.r,dr,ok:best.r>=0.09};
+}
+function genBetter(an){
+  const TH=fingers===0,F2=fingers<=2,zn=l=>l>>1,R=Math.random;
+  const C=an.c.filter(c=>c.s>0&&(c.lv||0)<=5),dur=an.dur;
+  if(C.length<10)throw new Error('tidak ada ketukan terdeteksi');
+  const mixW=Math.exp((rat-0.5)*1.6),wV=mixW,wI=1/Math.sqrt(mixW);
+  const gr=bcGrid(C),grid=!!(gr&&gr.ok);
+  // 1) slot: grid 1/16 (atau klaster onset bila ritme tidak teratur)
+  let slots=[];
+  if(grid){
+    const step=gr.q/2;
+    for(let k=0;;k++){const b=gr.ph+k*step,g=b+gr.dr(b);if(g>dur-0.15)break;if(g<0.2)continue;slots.push({t:g,even:k%2===0})}
+  }else{
+    const A=C.slice().sort((a,b)=>a.t-b.t);let cur=null;
+    for(const c of A){if(cur&&c.t-cur.t0<0.05){cur.ts+=c.t*c.s;cur.ws+=c.s}else{cur={t0:c.t,ts:c.t*c.s,ws:c.s};slots.push(cur)}}
+    slots=slots.map(s=>({t:s.ts/s.ws,even:true}));
+  }
+  const ns=slots.length;if(ns<10)throw new Error('tidak ada ketukan terdeteksi');
+  const tol=grid?Math.min(0.05,gr.q/4):0.05,st=slots.map(s=>s.t);
+  const lbS=x=>{let lo=0,hi=ns;while(lo<hi){const m=(lo+hi)>>1;if(st[m]<x)lo=m+1;else hi=m}return lo};
+  for(const s of slots){s.T=0;s.V=0;s.K=0;s.N=0;s.H=0;s.B=0;s.ev=0;s.bs=-1}
+  for(const c of C){
+    let j=lbS(c.t);if(j>0&&(j>=ns||c.t-st[j-1]<st[j]-c.t))j--;
+    const s=slots[j];if(!s||Math.abs(s.t-c.t)>tol)continue;
+    const ly=bcLay(c);s[ly]+=c.s;s.ev+=c.s;
+    if(c.dbl)s.dbl=true;
+    if(c.s>s.bs&&(ly==='T'||ly==='V')){s.bs=c.s;s.mp=c.mp;s.pc=c.pc}
+    if(s.mp===undefined&&c.mp!==undefined){s.mp=c.mp}
+    if(s.pc===undefined&&c.pc!==undefined)s.pc=c.pc;
+    if(c.hd>=0.5&&(!s.hc||c.hd*c.s>s.hc.hd*s.hc.s))s.hc={hd:c.hd,s:c.s,v:ly==='V'};
+  }
+  // skor slot (bobot hasil regresi terhadap pilihan chart referensi)
+  for(const s of slots)s.sc=0.28*Math.log1p(s.T)*wI+0.21*Math.log1p(s.V)*wV+0.29*Math.log1p(s.K)+0.19*Math.log1p(s.N)+0.22*Math.log1p(s.H)+0.5*Math.log1p(s.B)+(s.ev>0?0.7:0)+(s.even?0.8:0)+(s.dbl?0.4:0);
+  const ADJ=grid?gr.q*0.65:0.11,minGap=TH?0.15:F2?0.13:0.08;
+  const chosen=new Uint8Array(ns);
+  const around=(i,dt,fn)=>{for(let j=i-1;j>=0&&st[i]-st[j]<dt;j--)if(chosen[j])fn(j);for(let j=i+1;j<ns&&st[j]-st[i]<dt;j++)if(chosen[j])fn(j)};
+  const canPut=i=>{
+    let bad=false;
+    around(i,minGap,()=>{bad=true});if(bad)return false;
+    let L=0,j=i-1;while(j>=0&&chosen[j]&&st[j+1]-st[j]<=ADJ*1.05){L++;j--}
+    let Rr=0;j=i+1;while(j<ns&&chosen[j]&&st[j]-st[j-1]<=ADJ*1.05){Rr++;j++}
+    return L+1+Rr<3;
+  };
+  // 2) hold: dipilih dari nada panjang, jarang, panjangnya mengikuti kisi
+  const holdQ=grid?gr.q:0.18;let nh=0;
+  const hc=[];slots.forEach((s,i)=>{if(s.hc&&s.t>1&&s.t<dur-1.5)hc.push(i)});
+  hc.sort((a,b)=>slots[b].hc.hd*(1+0.25*slots[b].hc.s)-slots[a].hc.hd*(1+0.25*slots[a].hc.s));
+  const hs=[];
+  for(const i of hc){
+    if(nh>=dur/6.5)break;
+    if(hs.some(j=>Math.abs(st[j]-st[i])<3.2))continue;
+    const s=slots[i],dq=Math.max(2,Math.min(16,Math.round(s.hc.hd/holdQ)));
+    s.hold=Math.max(0.3,dq*holdQ-0.03);chosen[i]=1;hs.push(i);nh++;
+  }
+  // 3) pilih slot per jendela (≈1 bar): jumlah mengikuti keaktifan musik
+  const winLen=grid?8*gr.q:1.5,dens=TH?0.7:F2?0.8:1;
+  const wins=new Map();
+  slots.forEach((s,i)=>{const w=Math.floor(s.t/winLen);if(!wins.has(w))wins.set(w,[]);wins.get(w).push(i)});
+  const wE=new Map();for(const [w,idx] of wins)wE.set(w,idx.reduce((a,i)=>a+slots[i].ev,0));
+  const eS=[...wE.values()].filter(x=>x>0).sort((a,b)=>a-b),eMed=eS[eS.length>>1]||1;
+  for(const [w,idx] of wins){
+    const act=idx.filter(i=>slots[i].ev>0);
+    if(!act.length)continue;
+    const cap=Math.round(BC_MAXNPS*winLen*dens);
+    const lift=0.9+0.2*Math.max(0.5,Math.min(2,wE.get(w)/eMed));   // bagian lagu yang lebih ramai/kuat -> sedikit lebih padat
+    const want=Math.min(cap,Math.round(BC_RHO*dens*lift*(grid?act.length:Math.min(act.length,winLen*9.5))));
+    let have=idx.filter(i=>chosen[i]).length;
+    act.sort((a,b)=>slots[b].sc-slots[a].sc||a-b);
+    for(const i of act){
+      if(have>=want)break;
+      if(chosen[i]||!canPut(i))continue;
+      chosen[i]=1;have++;
+    }
+  }
+  const sel=[];for(let i=0;i<ns;i++)if(chosen[i])sel.push(slots[i]);
+  if(sel.length<5)throw new Error('tidak ada ketukan terdeteksi');
+  // 4) chord: pada aksen terkuat, tidak berdekatan
+  const cq=Math.round(sel.length*BC_CHORD*(TH?0.7:F2?0.85:1));
+  const cand=sel.map((s,i)=>({s,i,a:s.sc+(s.dbl?1.2:0)+(s.K>0&&s.N>0?0.8:0)})).filter(x=>{
+    const p=sel[x.i-1],n=sel[x.i+1];
+    return !x.s.hold&&(!p||x.s.t-p.t>=0.12)&&(!n||n.t-x.s.t>=0.12);
+  }).sort((a,b)=>b.a-a.a);
+  const ct=[];let nc=0;
+  for(const x of cand){
+    if(nc>=cq)break;
+    if(ct.some(t=>Math.abs(t-x.s.t)<0.3))continue;
+    x.s.chord=true;ct.push(x.s.t);nc++;
+  }
+  // 5) lane: gerak halus seperti chart referensi (±1 dominan, lompat jarang, tangga pendek)
+  const out=[],busy=[0,0,0,0],tf=[0,0],lc=[0,0,0,0];
+  let last=1,prev=2,run=0,ldir=0,lastT=-9;
+  const sameMin=TH?0.25:F2?0.22:0.14;
+  const wsel=a=>{let x=R()*a.reduce((p,o)=>p+o[1],0);for(const o of a){x-=o[1];if(x<=0)return o}return a[a.length-1]};
+  const push=(t,l,d,m)=>{out.push({t,l,d,m});if(d)busy[l]=t+d+0.06;tf[zn(l)]=t+(d?d+0.08:0.15);lc[l]=t+0.12};
+  for(const s of sel){
+    const t=s.t+LEAD,gl=t-lastT;
+    const fr=[0,1,2,3].filter(l=>busy[l]<t-0.1&&lc[l]<=t&&(!TH||tf[zn(l)]<=t));
+    const na=busy.filter(b=>b>t).length;
+    if(!fr.length)continue;
+    if(s.chord&&fr.length>=2&&na<=(fingers===4?1:0)){
+      const ps=BC_PAIR.filter(p=>fr.includes(p[0])&&fr.includes(p[1])&&(!TH||zn(p[0])!==zn(p[1])));
+      if(ps.length){
+        const p=wsel(ps.map(x=>[x,x[2]*(Math.abs(x[0]-last)<=1||Math.abs(x[1]-last)<=1?1.3:1)]))[0];
+        push(t,p[0],0,s.mp);push(t,p[1],0,s.mp===undefined?undefined:s.mp+7);
+        prev=last;last=R()<0.5?p[0]:p[1];run=0;ldir=0;lastT=t;continue;
+      }
+    }
+    const cnt=[0,0,0,0];for(let l=0;l<4;l++)cnt[Math.abs(l-last)]++;
+    const tg=(s.pc===undefined?0.5:s.pc)*3,op=[];
+    for(const l of fr){
+      const d=Math.abs(l-last);let w=BC_STEP[d]/cnt[d];
+      if(d===0&&gl<sameMin)continue;
+      if(d===1&&run>=3&&(l-last)===ldir)w*=0.2;
+      if(d===2&&l===prev)w*=1.2;
+      w*=0.75+0.9*(1-Math.abs(l-tg)/3);
+      op.push([l,w]);
+    }
+    if(!op.length)fr.forEach(l=>op.push([l,1]));
+    const l=wsel(op)[0];
+    let d=0;
+    if(s.hold&&na<(F2?1:2))d=s.hold;
+    const dd=l-last;
+    if(Math.abs(dd)===1){run=(dd===ldir)?run+1:1;ldir=dd}else{run=0;ldir=0}
+    push(t,l,d,s.mp);
+    prev=last;last=l;lastT=t;
+  }
+  return out;
+}
+
 function gen(an){
+  if(diff===5)return genBetter(an);
   const TH=fingers===0,F2=fingers<=2,zn=l=>l>>1;
   const IMM=diff===5,dm=[1,0.72,0.55,0.42,0.34,0.30][diff];
   const mg=Math.max(0.04,Math.min(0.9,0.10*Math.pow(spd,1.2)*(TH?1.5:F2?1.4:1)*dm));
