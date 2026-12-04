@@ -1143,7 +1143,7 @@ async function analyze(buf,st){
 }
 
 /* ---------- Immersive: pemindaian mendalam (note filter) ---------- */
-const DV=2;
+const DV=3,HLONG=0.22,HMAXD=4.5;
 async function deepScan(buf,an,st){
   const sr=buf.sampleRate,N=4096,H=1024,len=buf.length;
   if(len/sr>600)throw new Error('lagu terlalu panjang untuk Immersive (maks 10 menit)');
@@ -1241,7 +1241,7 @@ async function deepScan(buf,an,st){
   }).filter(x=>!(x.s<0.12&&x.dur<0.6)).sort((a,b)=>a.t-b.t);
   // masking: nada panjang menutupi serangan ulang pada nada yang sama
   for(const L of tn){
-    if(L.dead||L.dur<0.5)continue;
+    if(L.dead||L.dur<HLONG)continue;
     for(const o of tn){
       if(o===L||o.dead||o.t<=L.t+0.05)continue;
       if(o.t>=L.t+L.dur)break;
@@ -1254,7 +1254,7 @@ async function deepScan(buf,an,st){
   for(const v of tn){
     if(!v.voc)continue;
     const p=instN.find(i=>!i.used&&Math.abs(i.t-v.t)<=0.06&&[0,1,11].includes((((Math.round(v.m)-Math.round(i.m))%12)+12)%12));
-    if(p){p.used=true;v.dbl=true;v.pI=p.m;v.hdI=p.dur>=0.5?Math.min(p.dur,3):0;v.hdV=v.dur>=0.5?Math.min(v.dur,3):0;const lv=v.dur>=0.5,lp=p.dur>=0.5;v.hd=lv&&lp?Math.min((v.dur+p.dur)/2,3):(lv||lp?Math.min(Math.max(v.dur,p.dur),3):0)}
+    if(p){p.used=true;v.dbl=true;v.pI=p.m;v.hdI=p.dur>=HLONG?Math.min(p.dur,HMAXD):0;v.hdV=v.dur>=HLONG?Math.min(v.dur,HMAXD):0;const lv=v.dur>=HLONG,lp=p.dur>=HLONG;v.hd=lv&&lp?Math.min((v.dur+p.dur)/2,HMAXD):(lv||lp?Math.min(Math.max(v.dur,p.dur),HMAXD):0)}
   }
   tn=tn.filter(x=>!x.used);
   // perkusi
@@ -1299,8 +1299,8 @@ async function deepScan(buf,an,st){
   const C=[];
   const reg=m=>Math.max(0,Math.min(1,(m-45)/40));
   for(const x of tn){
-    const long=x.dur>=0.5,sc=1+3*Math.min(1.5,x.s);
-    C.push({t:snap(x.t),s:sc*(x.voc?(long?1:wV):wT),v:x.voc?1:0,lv:0,hd:long?Math.min(x.dur,3):0,dbl:!!x.dbl,hd2:0,pc:x.voc?0.3+0.4*reg(x.m):reg(x.m),lay:x.voc?'V':'T',m0:x.m,mI0:x.pI,hdI:x.hdI,hdV:x.hdV});
+    const long=x.dur>=HLONG,sc=1+3*Math.min(1.5,x.s);
+    C.push({t:snap(x.t),s:sc*(x.voc?(long?1:wV):wT),v:x.voc?1:0,lv:0,hd:long?Math.min(x.dur,HMAXD):0,dbl:!!x.dbl,hd2:0,pc:x.voc?0.3+0.4*reg(x.m):reg(x.m),lay:x.voc?'V':'T',m0:x.m,mI0:x.pI,hdI:x.hdI,hdV:x.hdV});
     if(x.dbl&&x.hd){C[C.length-1].hd=x.hd}
   }
   for(const d of drums)C.push({t:snap(d.t),s:d.s*wD,v:0,lv:0,hd:0,pc:d.pc,lay:'D'});
@@ -1330,7 +1330,7 @@ async function deepScan(buf,an,st){
 /* ---------- Immersive: "Better Chart" (rapi, terkunci ke grid ritme lagu) ----------
    Dipelajari dari chart referensi (video): note menempel di grid 1/8 + 1/16, kepadatan stabil mengikuti
    keaktifan musik, tidak pernah 3 note 1/16 berturut-turut, lane bergeser halus, chord 1 tangan, hold jarang. */
-const BC_RHO=0.60,BC_MAXNPS=7.6,BC_CHORD=0.13;
+const BC_RHO=0.60,BC_MAXNPS=7.6,BC_CHORD=0.13,BC_HOLDPS=0.9;
 const BC_EVT=0.5;   // ambang kekuatan onset relatif terhadap median lagu (0 = perilaku lama)
 const BC_STEP=[0.10,0.64,0.21,0.04];            // peluang lompatan lane: sama, ±1, ±2, ±3
 const BC_PAIR=[[0,1,35],[2,3,34],[1,2,12],[1,3,7],[0,2,6],[0,3,5]]; // pasangan chord (lane a, lane b, bobot)
@@ -1407,11 +1407,11 @@ function genBetter(an){
     if(c.s>s.bs&&(ly==='T'||ly==='V')){s.bs=c.s;s.mp=c.mp;s.pc=c.pc}
     if(s.mp===undefined&&c.mp!==undefined){s.mp=c.mp}
     if(s.pc===undefined&&c.pc!==undefined)s.pc=c.pc;
-    if(c.hd>=0.5&&(!s.hc||c.hd*c.s>s.hc.hd*s.hc.s))s.hc={hd:c.hd,s:c.s,v:ly==='V'};
+    if(c.hd>=0.2&&(!s.hc||c.hd*c.s>s.hc.hd*s.hc.s))s.hc={hd:c.hd,s:c.s,v:ly==='V'};
   }
   // skor slot (bobot hasil regresi terhadap pilihan chart referensi)
   for(const s of slots)s.sc=0.28*Math.log1p(s.T)*wI+0.21*Math.log1p(s.V)*wV+0.29*Math.log1p(s.K)+0.19*Math.log1p(s.N)+0.22*Math.log1p(s.H)+0.5*Math.log1p(s.B)+(s.ev>0?0.7:0)+(s.even?0.8:0)+(s.dbl?0.4:0);
-  const ADJ=grid?gr.q*0.65:0.11,minGap=TH?0.15:F2?0.13:0.08;
+  const ADJ=grid?gr.q*0.65:0.11,minGap=0.08;
   const chosen=new Uint8Array(ns);
   const around=(i,dt,fn)=>{for(let j=i-1;j>=0&&st[i]-st[j]<dt;j--)if(chosen[j])fn(j);for(let j=i+1;j<ns&&st[j]-st[i]<dt;j++)if(chosen[j])fn(j)};
   const canPut=i=>{
@@ -1422,18 +1422,19 @@ function genBetter(an){
     return L+1+Rr<3;
   };
   // 2) hold: dipilih dari nada panjang, jarang, panjangnya mengikuti kisi
-  const holdQ=grid?gr.q:0.18;let nh=0;
-  const hc=[];slots.forEach((s,i)=>{if(s.hc&&s.t>1&&s.t<dur-1.5)hc.push(i)});
+  const holdQ=grid?gr.q:0.18,maxConc=F2?1:2,hiv=[];let nh=0;
+  const hc=[];slots.forEach((s,i)=>{if(s.hc&&s.t>0.5&&s.t<dur-0.5)hc.push(i)});
   hc.sort((a,b)=>slots[b].hc.hd*(1+0.25*slots[b].hc.s)-slots[a].hc.hd*(1+0.25*slots[a].hc.s));
-  const hs=[];
   for(const i of hc){
-    if(nh>=dur/6.5)break;
-    if(hs.some(j=>Math.abs(st[j]-st[i])<3.2))continue;
-    const s=slots[i],dq=Math.max(2,Math.min(16,Math.round(s.hc.hd/holdQ)));
-    s.hold=Math.max(0.3,dq*holdQ-0.03);chosen[i]=1;hs.push(i);nh++;
+    if(nh>=dur*BC_HOLDPS)break;
+    const s=slots[i],dq=Math.max(1,Math.min(28,Math.round(s.hc.hd/holdQ)));
+    const len=Math.max(0.2,dq*holdQ-0.03),t0=st[i],t1=t0+len;
+    let ov=0;for(const h of hiv)if(h[0]<t1&&h[1]>t0)ov++;
+    if(ov>=maxConc||!canPut(i))continue;
+    s.hold=len;chosen[i]=1;hiv.push([t0,t1]);nh++;
   }
   // 3) pilih slot per jendela (≈1 bar): jumlah mengikuti keaktifan musik
-  const winLen=grid?8*gr.q:1.5,dens=TH?0.7:F2?0.8:1;
+  const winLen=grid?8*gr.q:1.5,dens=1;
   const wins=new Map();
   slots.forEach((s,i)=>{const w=Math.floor(s.t/winLen);if(!wins.has(w))wins.set(w,[]);wins.get(w).push(i)});
   const wE=new Map();for(const [w,idx] of wins)wE.set(w,idx.reduce((a,i)=>a+slots[i].ev,0));
@@ -1446,7 +1447,8 @@ function genBetter(an){
     const cap=Math.round(BC_MAXNPS*winLen*dens);
     const lift=0.9+0.2*Math.max(0.5,Math.min(2,wE.get(w)/eMed));   // bagian lagu yang lebih ramai/kuat -> sedikit lebih padat
     const want=Math.min(cap,Math.round(BC_RHO*dens*lift*(grid?act.length:Math.min(act.length,winLen*9.5))));
-    let have=idx.filter(i=>chosen[i]).length;
+    const w0=w*winLen;let carry=0;for(const h of hiv)if(h[0]<w0&&h[1]>w0+0.15)carry++;
+    let have=idx.filter(i=>chosen[i]).length+0.5*carry;
     act.sort((a,b)=>slots[b].sc-slots[a].sc||a-b);
     for(const i of act){
       if(have>=want)break;
@@ -1457,16 +1459,20 @@ function genBetter(an){
   const sel=[];for(let i=0;i<ns;i++)if(chosen[i])sel.push(slots[i]);
   if(sel.length<5)throw new Error('tidak ada ketukan terdeteksi');
   // 4) chord: pada aksen terkuat, tidak berdekatan
-  const cq=Math.round(sel.length*BC_CHORD*(TH?0.7:F2?0.85:1));
+  const cq=Math.round(sel.length*BC_CHORD);
   const cand=sel.map((s,i)=>({s,i,a:s.sc+(s.dbl?1.2:0)+(s.K>0&&s.N>0?0.8:0)})).filter(x=>{
     const p=sel[x.i-1],n=sel[x.i+1];
     return !x.s.hold&&(!p||x.s.t-p.t>=0.12)&&(!n||n.t-x.s.t>=0.12);
   }).sort((a,b)=>b.a-a.a);
   const ct=[];let nc=0;
+  const tc={D:0,T:0,Q:0};
   for(const x of cand){
     if(nc>=cq)break;
     if(ct.some(t=>Math.abs(t-x.s.t)<0.3))continue;
-    x.s.chord=true;ct.push(x.s.t);nc++;
+    const ac=hiv.filter(h=>h[0]<=x.s.t&&h[1]>x.s.t).length;
+    const op=fingers===4?(ac===0?['D','T','Q']:ac===1?['D','T']:['D']):['D'];
+    const mn=Math.min(...op.map(o=>tc[o])),bs=op.filter(o=>tc[o]===mn),ty=bs[Math.floor(R()*bs.length)];
+    tc[ty]++;x.s.chord=true;x.s.ct=ty;ct.push(x.s.t);nc++;
   }
   // 5) lane: gerak halus seperti chart referensi (±1 dominan, lompat jarang, tangga pendek)
   const out=[],busy=[0,0,0,0],tf=[0,0],lc=[0,0,0,0];
@@ -1479,12 +1485,23 @@ function genBetter(an){
     const fr=[0,1,2,3].filter(l=>busy[l]<t-0.1&&lc[l]<=t&&(!TH||tf[zn(l)]<=t));
     const na=busy.filter(b=>b>t).length;
     if(!fr.length)continue;
-    if(s.chord&&fr.length>=2&&na<=(fingers===4?1:0)){
-      const ps=BC_PAIR.filter(p=>fr.includes(p[0])&&fr.includes(p[1])&&(!TH||zn(p[0])!==zn(p[1])));
-      if(ps.length){
-        const p=wsel(ps.map(x=>[x,x[2]*(Math.abs(x[0]-last)<=1||Math.abs(x[1]-last)<=1?1.3:1)]))[0];
-        push(t,p[0],0,s.mp);push(t,p[1],0,s.mp===undefined?undefined:s.mp+7);
-        prev=last;last=R()<0.5?p[0]:p[1];run=0;ldir=0;lastT=t;continue;
+    if(s.chord){
+      const fa=F2?2:4;let k=s.ct==='Q'?4:s.ct==='T'?3:2;
+      while(k>2&&(na+k>fa||fr.length<k))k--;
+      if(na+k<=fa&&fr.length>=k){
+        let lanes=null;
+        if(k===2){
+          const ps=BC_PAIR.filter(p=>fr.includes(p[0])&&fr.includes(p[1])&&(!TH||zn(p[0])!==zn(p[1])));
+          if(ps.length){const p=wsel(ps.map(x=>[x,x[2]*(Math.abs(x[0]-last)<=1||Math.abs(x[1]-last)<=1?1.3:1)]))[0];lanes=[p[0],p[1]]}
+        }else if(k===3){
+          const trs=[[0,1,2],[1,2,3],[0,1,3],[0,2,3]].filter(a=>a.every(l=>fr.includes(l)));
+          if(trs.length)lanes=trs[Math.floor(R()*trs.length)];
+        }else lanes=[0,1,2,3];
+        if(lanes){
+          const off=[0,7,12,16];
+          lanes.forEach((l,ix)=>push(t,l,0,s.mp===undefined?undefined:s.mp+off[ix]));
+          prev=last;last=lanes[Math.floor(R()*lanes.length)];run=0;ldir=0;lastT=t;continue;
+        }
       }
     }
     const cnt=[0,0,0,0];for(let l=0;l<4;l++)cnt[Math.abs(l-last)]++;
