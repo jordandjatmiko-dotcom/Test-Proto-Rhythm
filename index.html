@@ -170,7 +170,7 @@ input[type=checkbox]:checked::after{content:'✓';position:absolute;inset:0;disp
 .ttlrow{display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap}
 #ver{font-size:11px;padding:2px 8px;border:1px solid rgba(140,130,255,.65);border-radius:8px;color:#d9d3ff;background:rgba(255,255,255,.07);margin-bottom:4px;white-space:nowrap}
 .pals{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
-#app .pal{flex-direction:column;gap:6px;padding:8px 12px;min-width:96px;margin:0;background:rgba(18,14,70,.8);box-shadow:none}
+#app .pal{flex-direction:column;gap:6px;padding:8px 10px;min-width:104px;flex:1 1 104px;max-width:160px;margin:0;background:rgba(18,14,70,.8);box-shadow:none}
 #app .pal b{font-size:12px;font-weight:600}
 #app .pal.on{border-color:#8fe0ff;box-shadow:0 0 14px rgba(70,190,255,.8);background:linear-gradient(180deg,rgba(31,107,255,.45),rgba(18,68,184,.45))}
 .sw{display:flex;gap:4px}
@@ -231,11 +231,7 @@ input[type=checkbox]:checked::after{content:'✓';position:absolute;inset:0;disp
 <div class="card"><div class="ch">🎨 Pengaturan Tampilan</div>
 <div class="sr"><span class="si">🎯</span><div class="sc"><div class="sh"><span>Kalibrasi Otomatis</span><button id="calb" class="gh">Kalibrasi Sekarang ›</button></div></div></div>
 <div class="sub">Warna Note</div>
-<div class="pals" id="pals">
-<button class="pal on" data-pal="def"><span class="sw"><i style="background:#5b8cff"></i><i style="background:#a784ff"></i></span><b>Default</b></button>
-<button class="pal" data-pal="frost"><span class="sw"><i style="background:#A5F3FC"></i><i style="background:#647CFF"></i></span><b>Frostbite</b></button>
-<button class="pal" data-pal="solar"><span class="sw"><i style="background:#FFB000"></i><i style="background:#FF3D00"></i></span><b>Solar Fusion</b></button>
-</div>
+<div class="pals" id="pals"></div>
 <canvas id="palc" width="240" height="72" style="width:100%;max-width:300px;margin-top:8px;border-radius:10px;border:1px solid rgba(130,120,255,.5)"></canvas>
 <small class="hint">Warna kiri untuk note biasa, warna kanan untuk long note.</small>
 <div class="sub">Suara &amp; Efek</div>
@@ -2016,18 +2012,35 @@ function achRender(){
 function fillR(el){const mn=+el.min||0,mx=+el.max||100;el.style.setProperty('--v',(((+el.value-mn)/(mx-mn))*100)+'%')}
 function fillRanges(){document.querySelectorAll('input[type=range]').forEach(fillR)}
 document.addEventListener('input',e=>{if(e.target&&e.target.type==='range')fillR(e.target)});
-document.querySelectorAll('.pal').forEach(b=>b.onclick=()=>{palId=b.dataset.pal;applyTheme();syncPal();saveCfg()});
 const goDemo=()=>{autoReq=false;song=null;updHome();start()};
 $('go').onclick=goDemo;$('go2').onclick=goDemo;
 $('startb').onclick=()=>{autoReq=false;start()};
 $('prevb').onclick=()=>{autoReq=true;start()};
 
-const APP_BUILD=22;
+const APP_BUILD=23;
 const PALS={
-  def:{n:'Default',a:null,b:null},
+  def:{n:'Default',a:null,b:null,sa:'#5b8cff',sb:'#a784ff'},
+  cyber:{n:'Cyber Pulse',a:'#00D9FF',b:'#A855F7',rec:1},
+  sunset:{n:'Sunset Horizon',a:'#FF7B54',b:'#FFCB69'},
   frost:{n:'Frostbite',a:'#A5F3FC',b:'#647CFF'},
+  cherry:{n:'Cherry Blossom',a:'#FF78AC',b:'#C4A1FF'},
+  toxic:{n:'Toxic Neon',a:'#B6FF00',b:'#00E676'},
+  acid:{n:'Acid Magenta',a:'#C6FF00',b:'#FF00C8'},
+  flame:{n:'Blue Flame',a:'#155EEF',b:'#FF6D00'},
+  candy:{n:'Candy Dimension',a:'#FF69B4',b:'#7C4DFF'},
   solar:{n:'Solar Fusion',a:'#FFB000',b:'#FF3D00'}
 };
+function buildPals(){
+  const box=$('pals');box.textContent='';
+  for(const id in PALS){
+    const q=PALS[id],b=document.createElement('button');
+    b.className='pal'+(id===palId?' on':'');b.dataset.pal=id;
+    const sw=document.createElement('span');sw.className='sw';
+    for(const c of [q.a||q.sa,q.b||q.sb]){const i=document.createElement('i');i.style.background=c;sw.appendChild(i)}
+    const nm=document.createElement('b');nm.textContent=q.n+(q.rec?' ★':'');
+    b.append(sw,nm);box.appendChild(b);
+  }
+}
 let palId='def';
 function cNote(){const q=PALS[palId];return q&&q.a?q.a:css('--note')}
 function cHold(){const q=PALS[palId];return q&&q.b?q.b:css('--hold')}
@@ -2293,6 +2306,8 @@ function edRedo(){if(ed.hi<ed.hist.length-1){ed.hi++;edLoadJ(ed.hist[ed.hi]);ed.
   $('edb').onclick=edOpen;
 })();
 
+buildPals();
+document.querySelectorAll('.pal').forEach(b=>b.onclick=()=>{palId=b.dataset.pal;applyTheme();syncPal();saveCfg()});
 loadCfg();
 updHome();fillRanges();showPage('home');
 loop();
