@@ -306,7 +306,9 @@ function rs(){W=innerWidth;H=innerHeight;cv.width=W*D;cv.height=H*D;cv.style.wid
 addEventListener('resize',rs);rs();
 const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const L=4,LEAD=2,BPM=120,B=60/BPM;
-const VFADE=1.2;      // lama fade dari layar hitam ke video (detik); layar hitam bertahan selama jeda persiapan (LEAD = 2 dtk)
+const LFADE=0.9;      // tahap 1: tata letak (lane, note, HUD) muncul perlahan saat Mulai/Preview, lagu belum diputar
+const VFADE=1.2;      // tahap 2: layar hitam -> video / volume lagu naik saat lagu mulai (setelah jeda persiapan LEAD = 2 dtk)
+const VOUT=2;         // tahap 3: video memudar ke hitam / volume lagu turun menjelang lagu selesai (tata letak tidak ikut memudar)
 let vbo=-1;
 let FALL=1.4,spd=1,rat=0.5,song=null,fingers=4,diff=0,vidOn=false,paused=false,cdn=0,iv=0,nb=null,cmp=null,fx=[],cfgReady=false,lastBuzz=0,songDur=60,lastGen=[],msT=0,msV=0,auto=false,autoReq=false,immMode=0,prac=1,ps=1,startSec=0,startPct=0,lastRate=0,rtT=0,calB=[],calE=[],calIv=0,calTo=0,calVal=null,calLast=null,calMaster=null,off=0,errs=[],rec=[],fbMs;
 let notes=[],ctx,t0=0,score=0,combo=0,maxc=0,cnt={},fb='',fbT=0,holds={},running=false,endT=0,flash=[0,0,0,0];
@@ -1694,11 +1696,18 @@ async function start(){
   t0=ctx.currentTime+0.3;
   songDur=song?song.buf.duration:64*B+1;
   lastRate=rateOf(notes,(songDur-startSec)/ps);
-  if(song){const s=ctx.createBufferSource();s.buffer=song.buf;s.playbackRate.value=ps;s.connect(ctx.destination);s.start(t0+LEAD,startSec)}
+  if(song){
+    const s=ctx.createBufferSource(),ga=ctx.createGain(),ta=t0+LEAD,te=ta+(song.buf.duration-startSec)/ps;
+    s.buffer=song.buf;s.playbackRate.value=ps;
+    ga.gain.setValueAtTime(0,ta);ga.gain.linearRampToValueAtTime(1,ta+VFADE);
+    ga.gain.setValueAtTime(1,Math.max(ta+VFADE,te-VOUT));ga.gain.linearRampToValueAtTime(0,te);
+    s.connect(ga);ga.connect(ctx.destination);s.start(ta,startSec);
+  }
   else for(let i=0;i<70;i++){const tt=i*B;if(tt<startSec)continue;kick(t0+LEAD+(tt-startSec)/ps);hat(t0+LEAD+(tt-startSec+B/2)/ps)}
   const last=notes[notes.length-1];endT=last.t+last.d+1.5;
   if(song)endT=Math.max(endT,LEAD+(song.buf.duration-startSec)/ps+0.5);
   vbo=-1;vblk(vidOn?1:0);
+  {const cv=$('c');cv.style.transition='none';cv.style.opacity=0;void cv.offsetWidth;cv.style.transition='opacity '+LFADE+'s ease';cv.style.opacity=1}
   $('ov').style.display='none';$('pz').style.display='none';$('lkb').style.display='none';
   running=true;paused=false;cdn=0;$('pb').style.display='block';
 }
@@ -1744,7 +1753,7 @@ function update(){
   if(now>endT)finish();
 }
 function finish(){
-  running=false;$('vid').pause();vblk(0);$('pb').style.display='none';
+  running=false;$('vid').pause();vblk(vidOn?1:0);$('pb').style.display='none';
   $('ttl').textContent='Selesai';
   const n=errs.length;let mean=0,sd=0,early=0,late=0;
   if(n){mean=errs.reduce((a,b)=>a+b,0)/n;sd=Math.sqrt(errs.reduce((a,b)=>a+(b-mean)*(b-mean),0)/n);early=errs.filter(x=>x<0).length;late=n-early}
@@ -1877,6 +1886,7 @@ function stopAll(){
   try{ctx&&ctx.close()}catch(e){}
   ctx=null;nb=null;cmp=null;holds={};stopBuzz();
   const v=$('vid');v.pause();v.style.display='none';vblk(0);
+  {const cv=$('c');cv.style.transition='none';cv.style.opacity=1}
   $('pb').style.display='none';$('pz').style.display='none';
 }
 function pauseGame(){
@@ -1922,7 +1932,7 @@ function vblk(o){
 }
 function syncVid(){
   const v=$('vid'),wall=ctx.currentTime-t0-LEAD,at=wall*ps+startSec;
-  vblk(wall<0?1:1-wall/VFADE);
+  vblk(Math.max(wall<0?1:1-wall/VFADE,(wall-((songDur-startSec)/ps-VOUT))/VOUT));
   if(v.playbackRate!==ps)v.playbackRate=ps;
   if(wall<0){if(!v.paused)v.pause();if(Math.abs(v.currentTime-startSec)>0.5)try{v.currentTime=startSec}catch(e){}return}
   if(v.paused&&!v.ended)v.play().catch(()=>{});
@@ -2036,7 +2046,7 @@ $('go').onclick=goDemo;$('go2').onclick=goDemo;
 $('startb').onclick=()=>{autoReq=false;start()};
 $('prevb').onclick=()=>{autoReq=true;start()};
 
-const APP_BUILD=25;
+const APP_BUILD=25.1;
 const PALS={
   def:{n:'Default',a:null,b:null,sa:'#5b8cff',sb:'#a784ff'},
   cyber:{n:'Cyber Pulse',a:'#00D9FF',b:'#A855F7',rec:1},
