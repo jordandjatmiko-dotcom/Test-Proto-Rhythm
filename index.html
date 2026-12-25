@@ -15,6 +15,7 @@
 html,body{height:100%;margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,sans-serif;touch-action:manipulation;overflow:hidden;user-select:none;-webkit-user-select:none}
 canvas{display:block;touch-action:none;position:relative;z-index:1}
 #vid{position:fixed;display:none;z-index:0;filter:brightness(.55);pointer-events:none}
+#vblk{position:fixed;inset:0;background:#000;z-index:0;display:none;opacity:0;pointer-events:none}
 #ov{position:fixed;z-index:2;inset:0;display:flex;align-items:center;justify-content:center;padding:16px}
 #box{background:var(--card);border-radius:18px;padding:20px;width:100%;max-width:340px;max-height:92%;overflow:auto;text-align:center;line-height:1.45}
 #box h1{margin:0 0 6px;font-size:22px}
@@ -181,6 +182,7 @@ input[type=color]{width:46px;height:34px;padding:0;border:1px solid rgba(130,120
 </head>
 <body>
 <video id="vid" playsinline muted preload="auto"></video>
+<div id="vblk"></div>
 <canvas id="c"></canvas>
 <div id="ov"><div id="app">
 <header id="hd"><div class="logo">♫</div><div><div class="ttlrow"><h1>Rhythm Proto</h1><span id="ver"></span></div><div id="hsub">Siap bermain?</div></div></header>
@@ -304,6 +306,8 @@ function rs(){W=innerWidth;H=innerHeight;cv.width=W*D;cv.height=H*D;cv.style.wid
 addEventListener('resize',rs);rs();
 const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const L=4,LEAD=2,BPM=120,B=60/BPM;
+const VFADE=1.2;      // lama fade dari layar hitam ke video (detik); layar hitam bertahan selama jeda persiapan (LEAD = 2 dtk)
+let vbo=-1;
 let FALL=1.4,spd=1,rat=0.5,song=null,fingers=4,diff=0,vidOn=false,paused=false,cdn=0,iv=0,nb=null,cmp=null,fx=[],cfgReady=false,lastBuzz=0,songDur=60,lastGen=[],msT=0,msV=0,auto=false,autoReq=false,immMode=0,prac=1,ps=1,startSec=0,startPct=0,lastRate=0,rtT=0,calB=[],calE=[],calIv=0,calTo=0,calVal=null,calLast=null,calMaster=null,off=0,errs=[],rec=[],fbMs;
 let notes=[],ctx,t0=0,score=0,combo=0,maxc=0,cnt={},fb='',fbT=0,holds={},running=false,endT=0,flash=[0,0,0,0];
 
@@ -1694,6 +1698,7 @@ async function start(){
   else for(let i=0;i<70;i++){const tt=i*B;if(tt<startSec)continue;kick(t0+LEAD+(tt-startSec)/ps);hat(t0+LEAD+(tt-startSec+B/2)/ps)}
   const last=notes[notes.length-1];endT=last.t+last.d+1.5;
   if(song)endT=Math.max(endT,LEAD+(song.buf.duration-startSec)/ps+0.5);
+  vbo=-1;vblk(vidOn?1:0);
   $('ov').style.display='none';$('pz').style.display='none';$('lkb').style.display='none';
   running=true;paused=false;cdn=0;$('pb').style.display='block';
 }
@@ -1739,7 +1744,7 @@ function update(){
   if(now>endT)finish();
 }
 function finish(){
-  running=false;$('vid').pause();$('pb').style.display='none';
+  running=false;$('vid').pause();vblk(0);$('pb').style.display='none';
   $('ttl').textContent='Selesai';
   const n=errs.length;let mean=0,sd=0,early=0,late=0;
   if(n){mean=errs.reduce((a,b)=>a+b,0)/n;sd=Math.sqrt(errs.reduce((a,b)=>a+(b-mean)*(b-mean),0)/n);early=errs.filter(x=>x<0).length;late=n-early}
@@ -1858,7 +1863,7 @@ function prepVid(){
     let done=false,to=0;
     const fin=ok=>{
       if(done)return;done=true;clearTimeout(to);v.oncanplay=null;
-      if(!ok){vidOn=false;v.style.display='none';applyTheme()}
+      if(!ok){vidOn=false;v.style.display='none';vblk(0);applyTheme()}
       $('st').textContent='';res();
     };
     to=setTimeout(()=>fin(false),20000);
@@ -1871,7 +1876,7 @@ function stopAll(){
   running=false;paused=false;cdn=0;clearInterval(iv);
   try{ctx&&ctx.close()}catch(e){}
   ctx=null;nb=null;cmp=null;holds={};stopBuzz();
-  const v=$('vid');v.pause();v.style.display='none';
+  const v=$('vid');v.pause();v.style.display='none';vblk(0);
   $('pb').style.display='none';$('pz').style.display='none';
 }
 function pauseGame(){
@@ -1906,12 +1911,18 @@ function setVid(){
     try{v.currentTime=0}catch(e){}
     document.documentElement.setAttribute('data-theme','dark');
   }else{
-    v.pause();v.removeAttribute('src');v.style.display='none';
+    v.pause();v.removeAttribute('src');v.style.display='none';vblk(0);
     applyTheme();
   }
 }
+function vblk(o){
+  o=Math.max(0,Math.min(1,o));o=Math.round(o*100)/100;
+  if(o===vbo)return;vbo=o;
+  const e=$('vblk');e.style.display=o>0?'block':'none';e.style.opacity=o;
+}
 function syncVid(){
   const v=$('vid'),wall=ctx.currentTime-t0-LEAD,at=wall*ps+startSec;
+  vblk(wall<0?1:1-wall/VFADE);
   if(v.playbackRate!==ps)v.playbackRate=ps;
   if(wall<0){if(!v.paused)v.pause();if(Math.abs(v.currentTime-startSec)>0.5)try{v.currentTime=startSec}catch(e){}return}
   if(v.paused&&!v.ended)v.play().catch(()=>{});
@@ -2025,7 +2036,7 @@ $('go').onclick=goDemo;$('go2').onclick=goDemo;
 $('startb').onclick=()=>{autoReq=false;start()};
 $('prevb').onclick=()=>{autoReq=true;start()};
 
-const APP_BUILD=24.5;
+const APP_BUILD=25;
 const PALS={
   def:{n:'Default',a:null,b:null,sa:'#5b8cff',sb:'#a784ff'},
   cyber:{n:'Cyber Pulse',a:'#00D9FF',b:'#A855F7',rec:1},
