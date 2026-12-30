@@ -253,8 +253,8 @@ input[type=color]{width:46px;height:34px;padding:0;border:1px solid rgba(130,120
 <small id="cpm" class="hint"></small>
 <div class="sub">Suara &amp; Efek</div>
 <label class="tg"><input type="checkbox" class="oK" checked><span>Suara Ketukan (Keycap)</span></label>
-<div class="kvr"><span>Versi Suara Keycap</span><select class="oS"><option value="new">Baru (Sekarang)</option><option value="old">Lama (Versi Pertama)</option></select></div>
-<div class="kvr"><span>Volume Keycap <b class="kvl">50%</b></span><input type="range" class="oKV" min="0" max="200" step="10" value="50"></div>
+<div class="kvr"><span>Versi Suara Keycap</span><select class="oS"><option value="new">Baru (Sekarang)</option><option value="old">Lama (Versi Pertama)</option><option value="thock">Thock (dalam)</option><option value="clicky">Clicky (renyah)</option><option value="creamy">Creamy (lembut)</option><option value="type">Mesin Ketik</option></select></div>
+<div class="kvr"><span>Volume Keycap <b class="kvl">50%</b></span><input type="range" class="oKV" min="0" max="400" step="10" value="50"></div>
 <label class="tg"><input type="checkbox" class="oM"><span>Keycap Mengikuti Melodi Lagu<small>Hanya untuk lagu yang kamu impor, terpisah dari keycap satu suara.</small></span></label>
 <label class="tg"><input type="checkbox" class="oV" checked><span>Getar saat Menekan Long Note <small id="vn"></small></span></label>
 <div class="hbt"><button id="vt" class="gh">Tes Getar ▶</button><button id="mt" class="gh">Tes Nada Melodi ♫</button><button id="kt" class="gh">Bandingkan Keycap</button></div><small id="vr" class="hint"></small>
@@ -301,8 +301,8 @@ input[type=color]{width:46px;height:34px;padding:0;border:1px solid rgba(130,120
 <button id="pb" aria-label="Jeda"><i></i><i></i></button>
 <div id="pz"><div class="pc"><h1>Jeda</h1>
 <label class="tg"><input type="checkbox" class="oK" checked>Suara ketukan (keycap)</label>
-<div class="kvr"><span>Versi suara keycap: </span><select class="oS"><option value="new">Baru (sekarang)</option><option value="old">Lama (versi pertama)</option></select></div>
-<div class="kvr"><span>Volume keycap: <b class="kvl">50%</b></span><input type="range" class="oKV" min="0" max="200" step="10" value="50"></div>
+<div class="kvr"><span>Versi suara keycap: </span><select class="oS"><option value="new">Baru (sekarang)</option><option value="old">Lama (versi pertama)</option><option value="thock">Thock (dalam)</option><option value="clicky">Clicky (renyah)</option><option value="creamy">Creamy (lembut)</option><option value="type">Mesin Ketik</option></select></div>
+<div class="kvr"><span>Volume keycap: <b class="kvl">50%</b></span><input type="range" class="oKV" min="0" max="400" step="10" value="50"></div>
 <label class="tg"><input type="checkbox" class="oM">Keycap mengikuti melodi lagu (nada naik-turun)</label>
 <small style="opacity:.7;font-size:11px;display:block;margin-bottom:6px">Hanya untuk lagu yang kamu impor, terpisah dari keycap satu suara.</small>
 <label class="tg"><input type="checkbox" class="oV" checked>Getar saat menekan long note</label>
@@ -320,7 +320,7 @@ const LFADE=0.9;      // tahap 1: tata letak (lane, note, HUD) muncul perlahan s
 const VFADE=1.2;      // tahap 2: layar hitam -> video / volume lagu naik saat lagu mulai (setelah jeda persiapan LEAD = 2 dtk)
 const VOUT=2;         // tahap 3: video memudar ke hitam / volume lagu turun menjelang lagu selesai (tata letak tidak ikut memudar)
 let vbo=-1;
-let FALL=1.4,spd=1,rat=0.5,song=null,fingers=4,diff=0,vidOn=false,paused=false,cdn=0,iv=0,nb=null,cmp=null,fx=[],cfgReady=false,lastBuzz=0,songDur=60,lastGen=[],msT=0,msV=0,auto=false,autoReq=false,immMode=0,prac=1,ps=1,startSec=0,startPct=0,lastRate=0,rtT=0,calB=[],calE=[],calIv=0,calTo=0,calVal=null,calLast=null,calMaster=null,off=0,errs=[],rec=[],fbMs;
+let FALL=1.4,spd=1,rat=0.5,song=null,fingers=4,diff=0,vidOn=false,paused=false,cdn=0,iv=0,nb=null,cmp=null,bst=null,fx=[],cfgReady=false,lastBuzz=0,songDur=60,lastGen=[],msT=0,msV=0,auto=false,autoReq=false,immMode=0,prac=1,ps=1,startSec=0,startPct=0,lastRate=0,rtT=0,calB=[],calE=[],calIv=0,calTo=0,calVal=null,calLast=null,calMaster=null,off=0,errs=[],rec=[],fbMs;
 let notes=[],ctx,t0=0,score=0,combo=0,maxc=0,cnt={},fb='',fbT=0,holds={},running=false,endT=0,flash=[0,0,0,0];
 
 $('spd').oninput=e=>{spd=+e.target.value;$('sv').textContent=spd.toFixed(2)+'×';saveCfg()};
@@ -330,7 +330,7 @@ document.querySelectorAll('.seg').forEach(b=>b.onclick=()=>{if(b.dataset.f!==und
 
 /* ---------- pengaturan, suara ketukan, getar ---------- */
 const opt={k:true,v:true,kv:50,d3:true,mel:false,cs:'new',imm:false,beta:false};
-try{const o=JSON.parse(localStorage.getItem('rp_opt')||'{}');if(o.k===false)opt.k=false;if(o.v===false)opt.v=false;if(typeof o.kv==='number'&&o.kv>=0&&o.kv<=200)opt.kv=o.kv}catch(e){}
+try{const o=JSON.parse(localStorage.getItem('rp_opt')||'{}');if(o.k===false)opt.k=false;if(o.v===false)opt.v=false;if(typeof o.kv==='number'&&o.kv>=0&&o.kv<=400)opt.kv=o.kv}catch(e){}
 function syncOpt(){
   document.querySelectorAll('.oK').forEach(x=>x.checked=opt.k);
   document.querySelectorAll('.oV').forEach(x=>x.checked=opt.v);
@@ -355,6 +355,49 @@ document.querySelectorAll('.oB').forEach(x=>x.onchange=()=>{opt.beta=x.checked;i
 document.querySelectorAll('.oKV').forEach(x=>{x.oninput=()=>{opt.kv=+x.value;syncOpt()};x.onchange=()=>{if(running)return;if(!ctx)ctx=new (window.AudioContext||window.webkitAudioContext)();ctx.resume().then(()=>keySnd(true))}});
 if(!('vibrate' in navigator))$('vn').textContent='(tidak didukung di perangkat atau browser ini)';
 syncOpt();
+/* ---------- keycap: 4 suara tambahan + penguatan di atas 200% ---------- */
+// nz = [jenis filter, frekuensi, Q, gain, durasi, jeda]   os = [gelombang, frek awal, frek akhir, gain, durasi, jeda]
+const KEYS={
+  thock:{g:0.63,nz:[['lowpass',700,0.7,1.0,0.045,0],['bandpass',1100,1.4,0.5,0.025,0]],os:[['sine',150,65,0.9,0.10,0]]},
+  clicky:{g:2.93,nz:[['highpass',3800,0.7,0.9,0.012,0],['bandpass',5200,3,1.3,0.018,0.014],['bandpass',2600,1.2,0.5,0.03,0.014]],os:[['triangle',1900,1500,0.18,0.02,0.014]]},
+  creamy:{g:1.25,nz:[['bandpass',1300,0.8,0.9,0.035,0],['lowpass',500,0.7,0.6,0.045,0.004]],os:[['sine',320,170,0.55,0.07,0]]},
+  type:{g:1.33,nz:[['highpass',2000,0.7,1.0,0.022,0],['bandpass',900,1.0,0.8,0.045,0.006]],os:[['square',2650,2600,0.07,0.09,0.004],['sine',4100,4050,0.10,0.07,0.004],['sine',210,110,0.5,0.05,0]]}
+};
+const kBoost=()=>Math.max(0,Math.min(1,(opt.kv-200)/200));          // 0 sampai 200%, lalu naik ke 1 di 400%
+const kDec=d=>Math.max(d,Math.min(d*(1+0.6*kBoost()),0.048));        // ekor noise (buffer 50 ms)
+const kTail=d=>d*(1+0.6*kBoost());                                   // ekor nada
+function kShaper(k){
+  const w=ctx.createWaveShaper(),c=new Float32Array(1024);
+  for(let i=0;i<1024;i++){const x=i/511.5-1;c[i]=Math.tanh(k*x)/Math.tanh(k)}
+  w.curve=c;w.oversample='2x';w.connect(ctx.destination);return w;
+}
+// s/d 200% jalur asli; di atasnya dicampur bertahap ke kurva yang lebih keras
+function kRoute(out,normal){
+  const b=kBoost();
+  if(b<=0){out.connect(normal);return}
+  if(!bst)bst=kShaper(3.5);
+  const a=ctx.createGain(),h=ctx.createGain();a.gain.value=1-b;h.gain.value=b;
+  out.connect(a).connect(normal);out.connect(h).connect(bst);
+}
+function clickKey(id,force){
+  if((!opt.k&&!force)||opt.kv<=0||!ctx||ctx.state!=='running')return;
+  const d=KEYS[id],t=ctx.currentTime;
+  if(!nb){nb=ctx.createBuffer(1,Math.floor(ctx.sampleRate*0.05),ctx.sampleRate);const x=nb.getChannelData(0);for(let i=0;i<x.length;i++)x[i]=Math.random()*2-1}
+  if(!cmp)cmp=kShaper(1.5);
+  const out=ctx.createGain();out.gain.value=opt.kv/100*1.2*d.g;kRoute(out,cmp);
+  for(const [type,freq,q,gain,dec,at] of d.nz){
+    const s=ctx.createBufferSource();s.buffer=nb;
+    const f=ctx.createBiquadFilter();f.type=type;f.frequency.value=freq;f.Q.value=q;
+    const gn=ctx.createGain();gn.gain.setValueAtTime(gain,t+at);gn.gain.exponentialRampToValueAtTime(0.001,t+at+kDec(dec));
+    s.connect(f).connect(gn).connect(out);s.start(t+at);
+  }
+  for(const [wave,f0,f1,gain,dec,at] of d.os){
+    const o=ctx.createOscillator(),gn=ctx.createGain(),len=kTail(dec);
+    o.type=wave;o.frequency.setValueAtTime(f0,t+at);o.frequency.exponentialRampToValueAtTime(f1,t+at+len);
+    gn.gain.setValueAtTime(gain,t+at);gn.gain.exponentialRampToValueAtTime(0.001,t+at+len);
+    o.connect(gn).connect(out);o.start(t+at);o.stop(t+at+len+0.01);
+  }
+}
 function clickSnd(force){
   if((!opt.k&&!force)||opt.kv<=0||!ctx||ctx.state!=='running')return;
   const t=ctx.currentTime,v=opt.kv/100*1.2;
@@ -364,42 +407,42 @@ function clickSnd(force){
     for(let i=0;i<1024;i++){const x=i/511.5-1;c[i]=Math.tanh(k*x)/Math.tanh(k)}
     cmp.curve=c;cmp.oversample='2x';cmp.connect(ctx.destination);
   }
-  const out=ctx.createGain();out.gain.value=v;out.connect(cmp);
+  const out=ctx.createGain();out.gain.value=v;kRoute(out,cmp);
   const nz=(type,freq,q,gain,dec)=>{
     const s=ctx.createBufferSource();s.buffer=nb;
     const f=ctx.createBiquadFilter();f.type=type;f.frequency.value=freq;f.Q.value=q;
-    const gn=ctx.createGain();gn.gain.setValueAtTime(gain,t);gn.gain.exponentialRampToValueAtTime(0.001,t+dec);
+    const gn=ctx.createGain();gn.gain.setValueAtTime(gain,t);gn.gain.exponentialRampToValueAtTime(0.001,t+kDec(dec));
     s.connect(f).connect(gn).connect(out);s.start(t);
   };
   nz('bandpass',2200,0.9,1.0,0.03);
   nz('lowpass',900,0.7,0.9,0.06);
   const o=ctx.createOscillator(),g2=ctx.createGain();
-  o.type='sine';o.frequency.setValueAtTime(190,t);o.frequency.exponentialRampToValueAtTime(90,t+0.07);
-  g2.gain.setValueAtTime(0.7,t);g2.gain.exponentialRampToValueAtTime(0.001,t+0.09);
-  o.connect(g2).connect(out);o.start(t);o.stop(t+0.1);
+  o.type='sine';o.frequency.setValueAtTime(190,t);o.frequency.exponentialRampToValueAtTime(90,t+kTail(0.07));
+  g2.gain.setValueAtTime(0.7,t);g2.gain.exponentialRampToValueAtTime(0.001,t+kTail(0.09));
+  o.connect(g2).connect(out);o.start(t);o.stop(t+kTail(0.09)+0.01);
 }
 function clickOld(force){
   if((!opt.k&&!force)||opt.kv<=0||!ctx||ctx.state!=='running')return;
   const t=ctx.currentTime,v=opt.kv/50;
   if(!nb){nb=ctx.createBuffer(1,Math.floor(ctx.sampleRate*0.05),ctx.sampleRate);const d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
-  const out=ctx.createGain();out.gain.value=v;out.connect(ctx.destination);
+  const out=ctx.createGain();out.gain.value=v;kRoute(out,ctx.destination);
   const s=ctx.createBufferSource();s.buffer=nb;
   const bp=ctx.createBiquadFilter();bp.type='bandpass';bp.frequency.value=3200;bp.Q.value=1.1;
-  const g1=ctx.createGain();g1.gain.setValueAtTime(0.45,t);g1.gain.exponentialRampToValueAtTime(0.001,t+0.035);
+  const g1=ctx.createGain();g1.gain.setValueAtTime(0.45,t);g1.gain.exponentialRampToValueAtTime(0.001,t+kDec(0.035));
   s.connect(bp).connect(g1).connect(out);s.start(t);
   const o=ctx.createOscillator(),g2=ctx.createGain();
-  o.frequency.setValueAtTime(260,t);o.frequency.exponentialRampToValueAtTime(120,t+0.05);
-  g2.gain.setValueAtTime(0.3,t);g2.gain.exponentialRampToValueAtTime(0.001,t+0.06);
-  o.connect(g2).connect(out);o.start(t);o.stop(t+0.07);
+  o.frequency.setValueAtTime(260,t);o.frequency.exponentialRampToValueAtTime(120,t+kTail(0.05));
+  g2.gain.setValueAtTime(0.3,t);g2.gain.exponentialRampToValueAtTime(0.001,t+kTail(0.06));
+  o.connect(g2).connect(out);o.start(t);o.stop(t+kTail(0.06)+0.01);
 }
 function keySnd(force){
   if(!opt.k&&!force)return;
-  if(opt.cs==='old')clickOld(force);else clickSnd(force);
+  if(opt.cs==='old')clickOld(force);else if(KEYS[opt.cs])clickKey(opt.cs,force);else clickSnd(force);
 }
 function melSnd(m){if(opt.mel)melTone(m)}
 function melTone(m){
   if(m===undefined||opt.kv<=0||!ctx||ctx.state!=='running')return;
-  const t=ctx.currentTime,f=440*Math.pow(2,(m+12-69)/12),v=opt.kv/100*1.2;
+  const t=ctx.currentTime,f=440*Math.pow(2,(m+12-69)/12),v=Math.min(opt.kv,200)/100*1.2;
   if(!cmp){
     cmp=ctx.createWaveShaper();const c=new Float32Array(1024),k=1.5;
     for(let i=0;i<1024;i++){const x=i/511.5-1;c[i]=Math.tanh(k*x)/Math.tanh(k)}
@@ -457,7 +500,7 @@ function loadCfg(){
       if(typeof c.v==='boolean')opt.v=c.v;
       if(typeof c.d3==='boolean')opt.d3=c.d3;
       if(typeof c.mel==='boolean')opt.mel=c.mel;
-      if(c.cs==='old'||c.cs==='new')opt.cs=c.cs;
+      if(c.cs==='old'||c.cs==='new'||KEYS[c.cs])opt.cs=c.cs;
       if(typeof c.imm==='boolean')opt.imm=c.imm;
       if(typeof c.beta==='boolean')opt.beta=c.beta;
       if([0,1,2].includes(c.im))immMode=c.im;
@@ -465,7 +508,7 @@ function loadCfg(){
       if(okLane(c.clb))PALS.custom.lb=c.clb.slice();else if(HEX.test(c.cb||''))PALS.custom.lb=[0,1,2,3].map(()=>c.cb);
       custSync();
       if(c.pal&&PALS[c.pal])palId=c.pal;
-      if(c.kv>=0&&c.kv<=200)opt.kv=c.kv;
+      if(c.kv>=0&&c.kv<=400)opt.kv=c.kv;
     }
   }catch(e){}
   if(diff===5&&!opt.imm)diff=4;
@@ -934,14 +977,18 @@ $('cal2').onclick=calStart;
 $('calx').onclick=calClose;
 $('cala').onclick=()=>{if(calVal!==null){off=calVal/1000;applyUI();saveCfg()}calClose()};
 
+let ktT=[];
 $('kt').onclick=async()=>{
   if(!ctx)ctx=new (window.AudioContext||window.webkitAudioContext)();
   await ctx.resume();
-  const r=$('vr');r.textContent='Memutar: LAMA ×3…';
-  [0,350,700].forEach(d=>setTimeout(()=>clickOld(true),d));
-  setTimeout(()=>{r.textContent='Memutar: BARU ×3…'},1300);
-  [1500,1850,2200].forEach(d=>setTimeout(()=>clickSnd(true),d));
-  setTimeout(()=>{r.textContent='Selesai. Pilih versi di "Versi suara keycap". Volume mengikuti slider.'},3000);
+  ktT.forEach(clearTimeout);ktT=[];
+  const r=$('vr'),list=[['Baru',f=>clickSnd(f)],['Lama',f=>clickOld(f)],['Thock',f=>clickKey('thock',f)],['Clicky',f=>clickKey('clicky',f)],['Creamy',f=>clickKey('creamy',f)],['Mesin Ketik',f=>clickKey('type',f)]];
+  list.forEach(([n,play],i)=>{
+    const t0=i*1300;
+    ktT.push(setTimeout(()=>{r.textContent='Memutar ('+(i+1)+'/6): '+n+' ×3…'},t0));
+    [0,300,600].forEach(d=>ktT.push(setTimeout(()=>play(true),t0+d+150)));
+  });
+  ktT.push(setTimeout(()=>{r.textContent='Selesai. Pilih di "Versi suara keycap". Volume mengikuti slider.'},list.length*1300));
 };
 $('mt').onclick=async()=>{
   if(!ctx)ctx=new (window.AudioContext||window.webkitAudioContext)();
@@ -2065,7 +2112,7 @@ function prepVid(){
 function stopAll(){
   running=false;paused=false;cdn=0;clearInterval(iv);
   try{ctx&&ctx.close()}catch(e){}
-  ctx=null;nb=null;cmp=null;holds={};stopBuzz();
+  ctx=null;nb=null;cmp=null;bst=null;holds={};stopBuzz();
   const v=$('vid');v.pause();v.style.display='none';vblk(0);
   {const cv=$('c');cv.style.transition='none';cv.style.opacity=1}
   $('pb').style.display='none';$('pz').style.display='none';
@@ -2227,7 +2274,7 @@ $('go').onclick=goDemo;$('go2').onclick=goDemo;
 $('startb').onclick=()=>{autoReq=false;start()};
 $('prevb').onclick=()=>{autoReq=true;start()};
 
-const APP_BUILD=27;
+const APP_BUILD=28;
 const PALS={
   def:{n:'Default',a:null,b:null,sa:'#5b8cff',sb:'#a784ff'},
   cyber:{n:'Cyber Pulse',a:'#00D9FF',b:'#A855F7',rec:1},
