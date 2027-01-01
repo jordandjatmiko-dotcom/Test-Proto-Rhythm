@@ -248,14 +248,17 @@ input[type=color]{width:46px;height:34px;padding:0;border:1px solid rgba(130,120
 <div class="cl"><span></span><b>Note</b><b>Long note</b><span>Lane 1</span><input type="color" id="cla0" value="#ff4d9d"><input type="color" id="clb0" value="#ffd84f"><span>Lane 2</span><input type="color" id="cla1" value="#ff4d9d"><input type="color" id="clb1" value="#ffd84f"><span>Lane 3</span><input type="color" id="cla2" value="#ff4d9d"><input type="color" id="clb2" value="#ffd84f"><span>Lane 4</span><input type="color" id="cla3" value="#ff4d9d"><input type="color" id="clb3" value="#ffd84f"></div>
 <div class="cust"><button id="csame" class="gh">Samakan semua lane</button><button id="cres" class="gh">Reset custom</button></div>
 <small id="chint" class="hint"></small>
+<div class="sub">Outline Note</div>
+<label class="tg"><input type="checkbox" id="olon"><span>Pakai outline <small>(garis tepi note &amp; long note per lane, berlaku untuk semua palet)</small></span></label>
+<div class="cust"><label>Lane 1 <input type="color" id="ol0" value="#ffffff"></label><label>Lane 2 <input type="color" id="ol1" value="#ffffff"></label><label>Lane 3 <input type="color" id="ol2" value="#ffffff"></label><label>Lane 4 <input type="color" id="ol3" value="#ffffff"></label><button id="olsame" class="gh">Samakan semua lane</button></div>
 <div class="sub">Preset Saya</div>
-<small class="hint">Simpan kombinasi 8 warna di atas (4 lane × note &amp; long note) dengan nama sendiri, maksimal 8 preset. Ketuk preset untuk memakainya, atau simpan dengan nama yang sama untuk menimpanya.</small>
+<small class="hint">Simpan kombinasi warna di atas (note, long note, dan outline per lane) dengan nama sendiri, maksimal 8 preset. Ketuk preset untuk memakainya, atau simpan dengan nama yang sama untuk menimpanya.</small>
 <div class="cust"><input type="text" id="cpn" maxlength="20" placeholder="Nama preset"><button id="cps" class="gh">Simpan preset</button></div>
 <div id="cpl"></div>
 <small id="cpm" class="hint"></small>
 <div class="sub">Suara &amp; Efek</div>
 <label class="tg"><input type="checkbox" class="oK" checked><span>Suara Ketukan (Keycap)</span></label>
-<div class="kvr"><span>Versi Suara Keycap</span><select class="oS"><option value="new">Baru (Sekarang)</option><option value="old">Lama (Versi Pertama)</option><option value="thock">Thock (dalam)</option><option value="clicky">Clicky (renyah)</option><option value="creamy">Creamy (lembut)</option><option value="type">Mesin Ketik</option></select></div>
+<div class="kvr"><span>Versi Suara Keycap</span><select class="oS"><option value="new">Baru (Sekarang)</option><option value="old">Lama (Versi Pertama)</option><option value="bulat">Klasik Bulat</option><option value="renyah">Klasik Renyah</option><option value="thock">Thock (dalam)</option><option value="clicky">Clicky (renyah)</option><option value="creamy">Creamy (lembut)</option><option value="type">Mesin Ketik</option></select></div>
 <div class="kvr"><span>Volume Keycap <b class="kvl">50%</b></span><input type="range" class="oKV" min="0" max="400" step="10" value="50"></div>
 <label class="tg"><input type="checkbox" class="oM"><span>Keycap Mengikuti Melodi Lagu<small>Hanya untuk lagu yang kamu impor, terpisah dari keycap satu suara.</small></span></label>
 <label class="tg"><input type="checkbox" class="oV" checked><span>Getar saat Menekan Long Note <small id="vn"></small></span></label>
@@ -303,7 +306,7 @@ input[type=color]{width:46px;height:34px;padding:0;border:1px solid rgba(130,120
 <button id="pb" aria-label="Jeda"><i></i><i></i></button>
 <div id="pz"><div class="pc"><h1>Jeda</h1>
 <label class="tg"><input type="checkbox" class="oK" checked>Suara ketukan (keycap)</label>
-<div class="kvr"><span>Versi suara keycap: </span><select class="oS"><option value="new">Baru (sekarang)</option><option value="old">Lama (versi pertama)</option><option value="thock">Thock (dalam)</option><option value="clicky">Clicky (renyah)</option><option value="creamy">Creamy (lembut)</option><option value="type">Mesin Ketik</option></select></div>
+<div class="kvr"><span>Versi suara keycap: </span><select class="oS"><option value="new">Baru (sekarang)</option><option value="old">Lama (versi pertama)</option><option value="bulat">Klasik Bulat</option><option value="renyah">Klasik Renyah</option><option value="thock">Thock (dalam)</option><option value="clicky">Clicky (renyah)</option><option value="creamy">Creamy (lembut)</option><option value="type">Mesin Ketik</option></select></div>
 <div class="kvr"><span>Volume keycap: <b class="kvl">50%</b></span><input type="range" class="oKV" min="0" max="400" step="10" value="50"></div>
 <label class="tg"><input type="checkbox" class="oM">Keycap mengikuti melodi lagu (nada naik-turun)</label>
 <small style="opacity:.7;font-size:11px;display:block;margin-bottom:6px">Hanya untuk lagu yang kamu impor, terpisah dari keycap satu suara.</small>
@@ -370,6 +373,8 @@ syncOpt();
 /* ---------- keycap: 4 suara tambahan + penguatan di atas 200% ---------- */
 // nz = [jenis filter, frekuensi, Q, gain, durasi, jeda]   os = [gelombang, frek awal, frek akhir, gain, durasi, jeda]
 const KEYS={
+  bulat:{g:0.73,nz:[['bandpass',1600,0.9,1.0,0.032,0],['lowpass',700,0.7,1.0,0.048,0]],os:[['sine',165,75,0.8,0.095,0]]},   // turunan "Baru": lebih bulat
+  renyah:{g:2.59,nz:[['bandpass',4200,1.2,0.55,0.028,0]],os:[['sine',340,160,0.28,0.055,0]]},                            // turunan "Lama": lebih renyah
   thock:{g:0.63,nz:[['lowpass',700,0.7,1.0,0.045,0],['bandpass',1100,1.4,0.5,0.025,0]],os:[['sine',150,65,0.9,0.10,0]]},
   clicky:{g:2.93,nz:[['highpass',3800,0.7,0.9,0.012,0],['bandpass',5200,3,1.3,0.018,0.014],['bandpass',2600,1.2,0.5,0.03,0.014]],os:[['triangle',1900,1500,0.18,0.02,0.014]]},
   creamy:{g:1.25,nz:[['bandpass',1300,0.8,0.9,0.035,0],['lowpass',500,0.7,0.6,0.045,0.004]],os:[['sine',320,170,0.55,0.07,0]]},
@@ -478,7 +483,7 @@ function stopBuzz(){try{navigator.vibrate&&navigator.vibrate(0)}catch(e){}}
 function saveCfg(){
   if(!cfgReady)return;
   clearTimeout(rtT);rtT=setTimeout(updRate,150);
-  try{localStorage.setItem('rp_cfg',JSON.stringify({spd,rat,diff,nps:npsT,fingers,prac,off,k:opt.k,v:opt.v,kv:opt.kv,d3:opt.d3,mel:opt.mel,cs:opt.cs,imm:opt.imm,im:immMode,beta:opt.beta,pal:palId,cla:PALS.custom.la,clb:PALS.custom.lb}))}catch(e){}
+  try{localStorage.setItem('rp_cfg',JSON.stringify({spd,rat,diff,nps:npsT,fingers,prac,off,k:opt.k,v:opt.v,kv:opt.kv,d3:opt.d3,mel:opt.mel,cs:opt.cs,imm:opt.imm,im:immMode,beta:opt.beta,pal:palId,cla:PALS.custom.la,clb:PALS.custom.lb,olon:ol.on,olc:ol.c}))}catch(e){}
 }
 function applyTheme(){
   if(vidOn||opt.d3||palId!=='def')document.documentElement.setAttribute('data-theme','dark');
@@ -520,6 +525,7 @@ function loadCfg(){
       if(okLane(c.cla))PALS.custom.la=c.cla.slice();else if(HEX.test(c.ca||''))PALS.custom.la=[0,1,2,3].map(()=>c.ca);   // c.ca/c.cb = format lama (v24-v26)
       if(okLane(c.clb))PALS.custom.lb=c.clb.slice();else if(HEX.test(c.cb||''))PALS.custom.lb=[0,1,2,3].map(()=>c.cb);
       custSync();
+      if(okLane(c.olc))ol.c=c.olc.slice();if(typeof c.olon==='boolean')ol.on=c.olon;
       if(c.pal&&PALS[c.pal])palId=c.pal;
       if(c.kv>=0&&c.kv<=400)opt.kv=c.kv;
     }
@@ -925,7 +931,7 @@ function updStart(){
 }
 $('pr').oninput=e=>{prac=Math.round(+e.target.value*100)/100;$('prv').textContent=prac.toFixed(2)+'×';saveCfg()};
 $('st0').oninput=e=>{startPct=+e.target.value;updStart()};
-$('rcfg').onclick=()=>{spd=1;rat=0.5;diff=0;npsT=2;fingers=4;prac=1;immMode=0;palId='def';custReset();off=0;opt.k=true;opt.v=true;opt.kv=50;opt.d3=true;opt.mel=false;opt.cs='new';opt.imm=false;opt.beta=false;applyUI();saveCfg()};
+$('rcfg').onclick=()=>{spd=1;rat=0.5;diff=0;npsT=2;fingers=4;prac=1;immMode=0;palId='def';custReset();ol.on=false;ol.c=ol.c.map(()=>'#FFFFFF');off=0;opt.k=true;opt.v=true;opt.kv=50;opt.d3=true;opt.mel=false;opt.cs='new';opt.imm=false;opt.beta=false;applyUI();saveCfg()};
 
 function progress(){
   if(!running||!ctx)return;
@@ -1004,10 +1010,10 @@ $('kt').onclick=async()=>{
   if(!ctx)ctx=new (window.AudioContext||window.webkitAudioContext)();
   await ctx.resume();
   ktT.forEach(clearTimeout);ktT=[];
-  const r=$('vr'),list=[['Baru',f=>clickSnd(f)],['Lama',f=>clickOld(f)],['Thock',f=>clickKey('thock',f)],['Clicky',f=>clickKey('clicky',f)],['Creamy',f=>clickKey('creamy',f)],['Mesin Ketik',f=>clickKey('type',f)]];
+  const r=$('vr'),list=[['Baru',f=>clickSnd(f)],['Lama',f=>clickOld(f)],['Klasik Bulat',f=>clickKey('bulat',f)],['Klasik Renyah',f=>clickKey('renyah',f)],['Thock',f=>clickKey('thock',f)],['Clicky',f=>clickKey('clicky',f)],['Creamy',f=>clickKey('creamy',f)],['Mesin Ketik',f=>clickKey('type',f)]];
   list.forEach(([n,play],i)=>{
     const t0=i*1300;
-    ktT.push(setTimeout(()=>{r.textContent='Memutar ('+(i+1)+'/6): '+n+' ×3…'},t0));
+    ktT.push(setTimeout(()=>{r.textContent='Memutar ('+(i+1)+'/'+list.length+'): '+n+' ×3…'},t0));
     [0,300,600].forEach(d=>ktT.push(setTimeout(()=>play(true),t0+d+150)));
   });
   ktT.push(setTimeout(()=>{r.textContent='Selesai. Pilih di "Versi suara keycap". Volume mengikuti slider.'},list.length*1300));
@@ -2084,13 +2090,13 @@ function field3d(hy,now){
     const n=vis[i],lx=n.l+0.5,zh=n.h?0:(n.t-now)/FALL;
     if(n.d>0){
       const za=Math.max(zh,-0.05),zz=Math.min((n.t+n.d-now)/FALL,1.1),hw=0.36;
-      if(zz>za){g.fillStyle=cHold(n.l);g.globalAlpha=n.h?1:0.8;poly([P(lx-hw,zz),P(lx+hw,zz),P(lx+hw,za),P(lx-hw,za)])}
+      if(zz>za){g.fillStyle=cHold(n.l);g.globalAlpha=n.h?1:0.8;poly([P(lx-hw,zz),P(lx+hw,zz),P(lx+hw,za),P(lx-hw,za)]);olStroke(g,n.l,2.5)}
     }
     if(!n.h){
       const sc=S(Math.max(zh,0)),pt=P(lx,Math.max(zh,-0.05)),w=sz*sc*0.88,h=Math.max(5,22*sc);
       g.globalAlpha=zh>0.9?Math.max(0,(1.05-zh)/0.15):1;
       g.fillStyle=n.d>0?cHold(n.l):cNote(n.l);
-      g.beginPath();g.roundRect(pt[0]-w/2,pt[1]-h/2,w,h,Math.max(2,8*sc));g.fill();
+      g.beginPath();g.roundRect(pt[0]-w/2,pt[1]-h/2,w,h,Math.max(2,8*sc));g.fill();olStroke(g,n.l,Math.max(1.5,Math.min(4,h*0.16)));
     }
   }
   g.globalAlpha=1;
@@ -2139,12 +2145,12 @@ function draw(){
       if(n.d>0){
         const yh=n.h?hy:Y(n.t),yt=Y(n.t+n.d);
         g.fillStyle=cHold(n.l);g.globalAlpha=n.h?1:0.8;
-        g.fillRect(x+8,yt,w-16,Math.max(0,yh-yt));
+        g.fillRect(x+8,yt,w-16,Math.max(0,yh-yt));olRect(g,n.l,3,x+8,yt,w-16,yh-yt);
       }
       if(!n.h){
         const y=Y(n.t);if(y<-30||y>H+30)continue;
         g.globalAlpha=1;g.fillStyle=n.d>0?cHold(n.l):cNote(n.l);
-        g.beginPath();g.roundRect(x,y-11,w,22,8);g.fill();
+        g.beginPath();g.roundRect(x,y-11,w,22,8);g.fill();olStroke(g,n.l,3);
       }
     }
   }
@@ -2335,7 +2341,7 @@ $('go').onclick=goDemo;$('go2').onclick=goDemo;
 $('startb').onclick=()=>{autoReq=false;start()};
 $('prevb').onclick=()=>{autoReq=true;start()};
 
-const APP_BUILD=29;
+const APP_BUILD=30;
 const PALS={
   def:{n:'Default',a:null,b:null,sa:'#5b8cff',sb:'#a784ff'},
   cyber:{n:'Cyber Pulse',a:'#00D9FF',b:'#A855F7',rec:1},
@@ -2350,6 +2356,9 @@ const PALS={
   custom:{n:'Custom ✎',a:'#FF4D9D',b:'#FFD84F',la:['#FF4D9D','#FF4D9D','#FF4D9D','#FF4D9D'],lb:['#FFD84F','#FFD84F','#FFD84F','#FFD84F']}
 };
 const CUST_DEF={a:'#FF4D9D',b:'#FFD84F'};
+const ol={on:false,c:['#FFFFFF','#FFFFFF','#FFFFFF','#FFFFFF']};   // outline note per lane (berlaku untuk semua palet)
+function olStroke(gx,l,w){if(!ol.on)return;gx.save();gx.globalAlpha=1;gx.lineWidth=w;gx.strokeStyle=ol.c[l];gx.stroke();gx.restore()}
+function olRect(gx,l,w,x,y,rw,rh){if(!ol.on||rh<=0)return;gx.beginPath();gx.rect(x,y,rw,rh);olStroke(gx,l,w)}
 function custSync(){const q=PALS.custom;q.a=q.la[0];q.b=q.lb[0]}   // q.a/q.b = warna lane 1 (dipakai swatch tile & HUD)
 function custReset(){const q=PALS.custom;q.la=[0,1,2,3].map(()=>CUST_DEF.a);q.lb=[0,1,2,3].map(()=>CUST_DEF.b);custSync()}
 function buildPals(){
@@ -2374,14 +2383,16 @@ function palPreview(){
   x.clearRect(0,0,w,h);x.fillStyle='#0b0a24';x.fillRect(0,0,w,h);
   for(let i=0;i<4;i++){x.fillStyle=i%2?'rgba(60,50,150,0.35)':'rgba(40,32,110,0.35)';x.fillRect(i*lw,0,lw,h)}
   x.fillStyle=cHold(2);x.globalAlpha=0.85;x.fillRect(2*lw+12,8,lw-24,40);x.globalAlpha=1;
-  x.beginPath();x.roundRect(2*lw+5,44,lw-10,14,6);x.fill();
-  [[0,16],[1,34],[3,24],[1,8]].forEach(([l,y])=>{x.fillStyle=cNote(l);x.beginPath();x.roundRect(l*lw+5,y,lw-10,14,6);x.fill()});
+  x.beginPath();x.roundRect(2*lw+5,44,lw-10,14,6);x.fill();olStroke(x,2,2);
+  [[0,16],[1,34],[3,24],[1,8]].forEach(([l,y])=>{x.fillStyle=cNote(l);x.beginPath();x.roundRect(l*lw+5,y,lw-10,14,6);x.fill();olStroke(x,l,2)});
   x.fillStyle='#ff4d66';x.fillRect(0,h-6,w,3);
 }
 const HEX=/^#[0-9a-f]{6}$/i;
 function lumOf(h){const v=parseInt(h.slice(1),16);return (0.2126*((v>>16)&255)+0.7152*((v>>8)&255)+0.0722*(v&255))/255}
 function syncCust(){
   const q=PALS.custom;
+  $('olon').checked=ol.on;
+  for(let i=0;i<4;i++){const e=$('ol'+i);if(e.value.toLowerCase()!==ol.c[i].toLowerCase())e.value=ol.c[i]}
   for(let i=0;i<4;i++){
     const a=$('cla'+i),b=$('clb'+i);
     if(a.value.toLowerCase()!==q.la[i].toLowerCase())a.value=q.la[i];
@@ -2397,7 +2408,8 @@ const CP_MAX=8;let cpAsk=-1;
 function cpLoad(){try{const a=JSON.parse(localStorage.getItem('rp_cpre')||'[]');return Array.isArray(a)?a.filter(p=>p&&typeof p.n==='string'&&okLane(p.a)&&okLane(p.b)).slice(0,CP_MAX):[]}catch(e){return []}}
 function cpSave(a){try{localStorage.setItem('rp_cpre',JSON.stringify(a));return true}catch(e){return false}}
 function cpMsg(t){$('cpm').textContent=t}
-function custApply(p){const q=PALS.custom;q.la=p.a.slice();q.lb=p.b.slice();custSync();palId='custom';applyTheme();syncPal();saveCfg();cpMsg('Preset "'+p.n+'" dipakai.')}
+function custApply(p){const q=PALS.custom;q.la=p.a.slice();q.lb=p.b.slice();if(okLane(p.o)){ol.c=p.o.slice();ol.on=!!p.on}   // preset lama tanpa outline: outline dibiarkan
+  custSync();palId='custom';applyTheme();syncPal();saveCfg();cpMsg('Preset "'+p.n+'" dipakai.')}
 function cpRender(){
   const box=$('cpl'),a=cpLoad();box.textContent='';
   if(!a.length){const e=document.createElement('small');e.className='hint';e.textContent='Belum ada preset.';box.appendChild(e)}
@@ -2510,11 +2522,11 @@ function edDraw(){
     const n=N[i],x=n.l*lw+6,w=lw-12,y0=edY(n.t),isSel=ed.sel===n,bad=ed.bad.has(n);
     if(n.d>0){
       const y1=edY(n.t+n.d);g2.fillStyle=bad?'rgba(255,150,60,0.75)':edBody(n.l);
-      g2.fillRect(x+8,y1,w-16,y0-y1);
+      g2.fillRect(x+8,y1,w-16,y0-y1);olRect(g2,n.l,2,x+8,y1,w-16,y0-y1);
       g2.fillStyle=isSel?'#fff':'rgba(255,255,255,0.8)';g2.fillRect(x+4,y1-3,w-8,6);
     }
     g2.fillStyle=bad?'#ff9a3c':n.d>0?cHold(n.l):cNote(n.l);
-    g2.beginPath();g2.roundRect(x,y0-9,w,18,7);g2.fill();
+    g2.beginPath();g2.roundRect(x,y0-9,w,18,7);g2.fill();olStroke(g2,n.l,2);
     if(isSel){g2.lineWidth=3;g2.strokeStyle='#fff';g2.stroke()}
   }
   // pratinjau long note yang sedang dibuat
@@ -2673,11 +2685,18 @@ for(let i=0;i<4;i++){
   $('cla'+i).onchange=$('clb'+i).onchange=()=>saveCfg();
 }
 $('csame').onclick=()=>{const q=PALS.custom;q.la=q.la.map(()=>q.la[0]);q.lb=q.lb.map(()=>q.lb[0]);custSync();palId='custom';applyTheme();syncPal();saveCfg()};
+const olApply=()=>{syncPal();saveCfg()};
+$('olon').onchange=e=>{ol.on=e.target.checked;olApply()};
+for(let i=0;i<4;i++){
+  $('ol'+i).oninput=e=>{if(!HEX.test(e.target.value))return;ol.c[i]=e.target.value;ol.on=true;syncPal()};
+  $('ol'+i).onchange=()=>saveCfg();
+}
+$('olsame').onclick=()=>{ol.c=ol.c.map(()=>ol.c[0]);ol.on=true;olApply()};
 $('cres').onclick=()=>{custReset();palId='custom';applyTheme();syncPal();saveCfg()};
 $('cps').onclick=()=>{
   const q=PALS.custom,a=cpLoad();let n=$('cpn').value.trim().slice(0,20);
   if(!n)n='Preset '+(a.length+1);
-  const item={n,a:q.la.slice(),b:q.lb.slice()},k=a.findIndex(p=>p.n.toLowerCase()===n.toLowerCase());
+  const item={n,a:q.la.slice(),b:q.lb.slice(),o:ol.c.slice(),on:ol.on},k=a.findIndex(p=>p.n.toLowerCase()===n.toLowerCase());
   if(k>=0){a[k]=item;cpMsg('Preset "'+n+'" diperbarui.')}
   else if(a.length>=CP_MAX){cpMsg('Penuh (maks '+CP_MAX+' preset). Hapus salah satu dulu, atau pakai nama yang sudah ada untuk menimpanya.');return}
   else{a.push(item);cpMsg('Preset "'+n+'" disimpan.')}
